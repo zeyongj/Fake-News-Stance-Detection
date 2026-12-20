@@ -1,0 +1,254 @@
+\documentclass[11pt]{article}
+
+% "preprint" = non-anonymous with page numbers. Use "review" for anonymous submission.
+\usepackage[preprint]{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{booktabs}
+\usepackage{amsmath}
+
+% ACL's publication ethics policy does not allow generative AI tools to be listed as
+% authors. For a submission to an ACL venue set \submissiontrue: the author block then
+% lists Zeyong Jin only and the Acknowledgements disclose Claude's role.
+\newif\ifsubmission
+\submissionfalse
+
+\title{Revisiting FNC-1 Stance Detection:\\Leakage, Metric Misalignment and Lexical Shortcuts}
+
+\ifsubmission
+\author{Zeyong Jin \\ Vancouver, BC, Canada}
+\else
+\author{Zeyong Jin \\ Vancouver, BC, Canada \And Claude \\ Anthropic}
+\fi
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The Fake News Challenge (FNC-1) headline--body stance task is still used as a benchmark and is often scored
+with its official weighted metric. We re-evaluate it with a leak-free protocol, starting from our own 2021
+course system (BERT-base, 86.4\% FNC score). A row-random development split puts the article body of 99.8\%
+of development pairs into training and overstates development macro-F1 by 0.18--0.27, against 0.05--0.09 for a
+split grouped by body. A degenerate system that labels every related pair \emph{discuss} scores 83.3\% on the
+FNC-1 metric, above the 2017 winner, with macro-F1 0.444; our BERT model reaches macro-F1 0.691 and F1 0.363 on
+\emph{disagree}. Lexical cues carry much of the signal: a headline-only classifier reaches 0.422 macro-F1 over
+the three related classes against 0.258 for the majority class, and BERT's \emph{disagree} F1 falls from 0.456
+to 0.121 when the body has no common refuting word. Negating the headline of \emph{agree} pairs makes classical
+systems predict \emph{disagree} for only 1--7\% of them. We release a tested implementation of the protocol,
+fixed baselines, shortcut probes and ready-to-run modern encoder, long-context, two-stage, distillation and LLM
+baselines.
+\end{abstract}
+
+\section{Introduction}
+
+FNC-1 \citep{fnc1} asks whether a news article body \emph{agrees}, \emph{disagrees}, \emph{discusses} or is
+\emph{unrelated} to a headline. The data derive from the Emergent rumour dataset
+\citep{ferreira-vlachos-2016-emergent}. The test set is dominated by \emph{unrelated} pairs (72.2\%) and has
+few \emph{disagree} pairs (2.7\%). The official score gives 0.25 points for a correct related/unrelated decision
+and 0.75 more for the exact related label. \citet{hanselowski-etal-2018-retrospective} showed that this score
+rewards majority-class behaviour and proposed macro-averaged F1; later transformer results report both
+\citep{slovikovskaya-attardi-2020-transfer}.
+
+We revisit a 2021 undergraduate project that fine-tuned BERT \citep{devlin-etal-2019-bert} on FNC-1 and
+reported 90.4\% accuracy. Re-scoring its released predictions and re-running its pipeline exposes problems that
+are common in practice: a development split that leaks, baselines that cannot see the headline--body relation,
+and a headline metric that hides failure on the rare classes. Our contributions are:
+(i) a leak-free protocol with body-grouped splits, macro-F1 as the primary metric, body-clustered bootstrap
+intervals and three seeds;
+(ii) measurements of leakage and metric misalignment, including the Bayes decision rule for the FNC-1 score;
+(iii) shortcut probes in the spirit of hypothesis-only baselines and contrast sets; and
+(iv) an open implementation that runs the same analyses for modern encoders and LLMs.
+
+\section{Related Work}
+
+\citet{hanselowski-etal-2018-retrospective} analysed the top FNC-1 systems, the metric and cross-dataset
+transfer. \citet{slovikovskaya-attardi-2020-transfer} fine-tuned BERT, XLNet and RoBERTa
+\citep{liu2019roberta}; RoBERTa-base reached 89.2\% FNC and 0.781 macro-F1. Random versus standard splits
+\citep{gorman-bedrick-2019-need,sogaard-etal-2021-need}, hypothesis-only baselines
+\citep{poliak-etal-2018-hypothesis}, annotation artifacts \citep{gururangan-etal-2018-annotation} and contrast
+sets \citep{gardner-etal-2020-evaluating} motivate our protocol and probes. Claim verification with retrieved
+evidence \citep{thorne-etal-2018-fever,schlichtkrull2023averitec} places stance detection inside a larger
+pipeline.
+
+\section{Protocol}
+
+\paragraph{Data.} We use the official training set (49,972 pairs, 1,683 bodies) and the competition test set
+(25,413 pairs, 904 bodies). No body occurs in both; 10 of 894 test headlines occur in training.
+
+\paragraph{Splits.} Development data are 20\% of training \emph{bodies}, drawn with seeds 0, 1 and 2. The 2021
+row-random split is kept only to measure leakage.
+
+\paragraph{Metrics.} Macro-F1 over the four classes is primary. We also report per-class F1, the official
+FNC-1 score (relative to its maximum), accuracy and expected calibration error \citep[ECE, 15 bins;][]{guo2017calibration}.
+95\% intervals come from 1,000 bootstrap draws that resample bodies, since pairs sharing a body are correlated.
+Our metric code reproduces the official scorer exactly (unit-tested on all label pairs and on the 2021
+predictions).
+
+\paragraph{Decision rules.} Because the FNC-1 score is a sum of per-pair utilities $U[g,p]$, the prediction that
+maximises its expectation is
+\begin{equation}
+\hat{y}(x) = \arg\max_{p} \sum_{g} P(g \mid x)\, U[g,p].
+\end{equation}
+We report each system under argmax, this rule, and per-class log-probability offsets tuned for macro-F1 on the
+grouped development split.
+
+\section{Results}
+
+\subsection{The 2021 systems, re-scored}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+System & FNC & macro-F1 & F1$_{\text{dis}}$ \\
+\midrule
+2021 BERT-base & 86.4 & .691 & .363 \\
+\quad 95\% CI & & {\scriptsize .667--.714} & \\
+2021 TF-IDF LR (best) & 43.1 & .275 & .000 \\
+All \emph{unrelated} & 39.4 & .210 & .000 \\
+Perfect relatedness, & 83.3 & .444 & .000 \\
+\quad related $\rightarrow$ \emph{discuss} & & & \\
+\midrule
+Athene, 2017 winner$^\dagger$ & 82.0 & .604 & .151 \\
+RoBERTa-base$^\ddagger$ & 89.2 & .781 & .581 \\
+\bottomrule
+\end{tabular}
+\caption{Official test set. FNC in \%. $^\dagger$\citet{hanselowski-etal-2018-retrospective};
+$^\ddagger$\citet{slovikovskaya-attardi-2020-transfer}; both reported, not re-run.}
+\label{tab:rescore}
+\end{table}
+
+Table~\ref{tab:rescore} re-scores the released 2021 predictions. The BERT model's FNC score matches the BERT-base
+figure of \citet{slovikovskaya-attardi-2020-transfer} (86.2\%), but its macro-F1 is lower (0.691 against 0.728),
+mostly on \emph{disagree}. The degenerate \emph{discuss} system beats the 2017 winner on the FNC score. The 2021
+bag-of-words baselines are barely above predicting \emph{unrelated} for everything. Fixing their prediction bug
+(one-vs-rest \texttt{predict} followed by argmax, which returns \emph{unrelated} whenever no binary classifier
+fires) changes little (42.2\% FNC, 0.254 macro-F1): a single bag of words over the concatenated texts cannot
+represent headline--body overlap.
+
+\subsection{Split leakage}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llrrr}
+\toprule
+Split & System & dev & test & $\Delta$ \\
+\midrule
+row-random & BoW LR & .523 & .252 & +.271 \\
+row-random & feat.\ GBDT & .709 & .530 & +.179 \\
+by body & BoW LR & .336 & .249 & +.087 \\
+by body & feat.\ GBDT & .585 & .537 & +.048 \\
+\bottomrule
+\end{tabular}
+\caption{Development versus test macro-F1 (seed 0). With the row-random split 99.8\% of development pairs share
+a body, and 100\% a headline, with training.}
+\label{tab:leak}
+\end{table}
+
+Table~\ref{tab:leak} shows the effect of the split. The 2021 BERT model selected its checkpoint on the
+row-random split, where it reached 99.2\% development accuracy against 90.4\% on test. Grouping by body brings
+development estimates close to test for both systems.
+
+\subsection{Fixed classical systems}
+
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+System & FNC (\%) & macro-F1 & F1 agree & F1 disagree & F1 discuss & F1 unrelated & ECE \\
+\midrule
+BoW LR, 2021 input, bug fixed & 42.2 $\pm$ 0.5 & .254 $\pm$ .005 & .000 & .000 & .206 & .810 & .040 \\
+Pair features + GBDT & 78.0 $\pm$ 0.2 & .527 $\pm$ .009 & .397 & .065 & .677 & .968 & .055 \\
+Pair TF-IDF + features, LR & 81.4 $\pm$ 0.2 & .589 $\pm$ .001 & .555 & .100 & .727 & .972 & .037 \\
+Two-stage (GBDT, then LR) & 80.4 $\pm$ 0.4 & .578 $\pm$ .003 & .558 & .081 & .707 & .967 & .036 \\
+\bottomrule
+\end{tabular}
+\caption{Test results, mean $\pm$ s.d.\ over three seeds (split and model seed), argmax rule. Per-class F1 and
+ECE are means. Seed-0 95\% CI for macro-F1 of the pair LR: .565--.610.}
+\label{tab:classical}
+\end{table*}
+
+Table~\ref{tab:classical} reports systems that do see the pair: word, $n$-gram and character overlap,
+refuting and hedging cues, and a TF-IDF cosine, in the spirit of the official baseline. The best one is close to
+the 2017 winner on both FNC score and macro-F1 but remains weak on \emph{disagree}. Decision rules matter little
+for calibrated systems: the FNC-Bayes rule changes the FNC score of the pair LR by 0.1 point and lowers its
+macro-F1 by 0.009, and macro-F1-tuned offsets do not improve it. For the poorly calibrated BoW model the
+FNC-Bayes rule raises the FNC score by 5.5 points while macro-F1 moves by only +0.005, a direct illustration that the official
+score can be improved without better stance detection.
+
+\subsection{Shortcut probes}
+
+\paragraph{One side only.} Restricted to related pairs, a TF-IDF classifier that sees only the headline reaches
+0.422 macro-F1 over \emph{agree}/\emph{disagree}/\emph{discuss}, and one that sees only the body 0.434, against
+0.258 for the majority class. The headline words most associated with \emph{disagree} in training are
+story-specific (\emph{pope}, \emph{heaven}, \emph{priest}, \emph{putin}), which points to claim-level label
+memorisation; because test headlines are almost all new, this mainly inflates development scores.
+
+\paragraph{Refuting cues.} Among related test pairs, the 2021 BERT model's \emph{disagree} F1 is 0.456 when the
+body contains one of \emph{fake, hoax, false, denied, debunk, not} (4,651 pairs) and 0.121 when it contains none
+(2,413 pairs); \emph{agree} and \emph{discuss} F1 hardly change. Of 697 gold \emph{disagree} pairs, 221 were
+predicted \emph{agree} and 193 \emph{discuss}.
+
+\paragraph{Body length.} The same model's macro-F1 is 0.716 for bodies of 200--350 words and 0.632 above 600
+words, where the 512-token input truncates the body. Length is confounded with topic, so this is suggestive.
+
+\paragraph{Negation contrast set.} We insert \emph{not} after the first auxiliary verb of the headline of related
+test pairs (1,924 pairs) and map \emph{agree} $\leftrightarrow$ \emph{disagree}. For the 433 \emph{agree} pairs,
+the classical systems change their prediction for 27.5--31.2\% of pairs and output \emph{disagree} for
+0.9--7.2\%. For the 1,306 \emph{discuss} pairs, whose label should not change, they change 29.9--33.5\% of
+predictions: the edit moves predictions about equally whether or not it should.
+
+\section{Released implementation}
+
+The repository contains the protocol, the systems above and code for the neural follow-up, each smoke-tested end
+to end: fine-tuning of BERT, RoBERTa, DeBERTa-v3 \citep{he2021debertav3} and ModernBERT
+\citep{warner2024modernbert} with headline--body pair input, class-weighted or focal loss \citep{lin2017focal},
+model selection on grouped development macro-F1, a two-stage variant, headline-guided evidence selection for
+long bodies, ModernBERT at 2,048 tokens, knowledge distillation \citep{hinton2015distilling}, and a zero/few-shot
+LLM baseline with structured output. Every neural run also scores the negation contrast set. We do not report
+neural results here: they are the subject of the next version of this paper.
+
+\section{Conclusion}
+
+On FNC-1, three choices decide what a reported number means: how the development set is split, which metric is
+headlined, and whether the model's behaviour is checked against simple shortcuts. Under a body-grouped split with
+macro-F1, a 2021 BERT system that looked strong on accuracy and the FNC score is at best moderately good at the
+class that matters most for misinformation, \emph{disagree}, and much of its success on that class depends on
+the presence of refuting words. We recommend reporting macro-F1 with per-class scores and clustered intervals,
+splitting by body, and adding one-side and contrast probes as a routine part of stance evaluation.
+
+\section*{Limitations}
+
+The negation contrast set is produced by a rule and has not been validated by people; some negated headlines are
+ungrammatical or change meaning in ways the mapped label does not capture. The classical systems are our own
+re-implementations, not the 2017 code. The length analysis is confounded with topic. The refuting-cue list is
+small and hand-picked. Neural and LLM results are not yet included, so the probes have been applied to the 2021
+BERT predictions and to classical systems only. FNC-1 is English news and our conclusions may not
+transfer to other languages, domains or claim verification with retrieved evidence.
+
+\section*{Ethics Statement}
+
+FNC-1 is a public research dataset of news headlines and article bodies. Stance labels say whether a text
+supports a claim, not whether the claim is true, and a stance classifier should not be used on its own to label
+content as false.
+
+\section*{Acknowledgements}
+
+The 2021 system was built by Zeyong Jin, Yuqing Wu and Zhi Feng for SFU CMPT 413/713, taught by Angel Chang.
+\ifsubmission
+Claude, an AI system developed by Anthropic, designed and implemented the 2026 re-evaluation code, ran the
+experiments and drafted this paper with the author, who is responsible for its content.
+\else
+This paper is co-written with Claude, an AI system developed by Anthropic, which designed and implemented the
+2026 re-evaluation code, ran the experiments and drafted the text.
+\fi
+
+\bibliography{references}
+
+\end{document}

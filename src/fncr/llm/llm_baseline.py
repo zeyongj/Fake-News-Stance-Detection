@@ -5,8 +5,8 @@ Not run by the authors yet: it calls a paid API.  Estimate the cost first with
 
     pip install anthropic
     ant auth login            # or set ANTHROPIC_API_KEY
-    python -m fncr.llm.llm_baseline --split test --subset 1000 --shots 0 --out runs/llm-zs-1k --dry_run
-    python -m fncr.llm.llm_baseline --split test --subset 1000 --shots 0 --out runs/llm-zs-1k
+    python -m fncr.llm.llm_baseline --model MODEL_ID --split test --subset 1000 --shots 0 --out runs/llm-zs-1k --dry_run
+    python -m fncr.llm.llm_baseline --model MODEL_ID --split test --subset 1000 --shots 0 --out runs/llm-zs-1k
 
 The model returns a probability for each of the four labels (structured output), which
 are saved as ``<split>_probs.npy`` so the same metrics, decision rules and the
@@ -78,7 +78,7 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--subset", type=int, default=0)
     ap.add_argument("--shots", type=int, default=0, help="examples per label taken from the training split")
-    ap.add_argument("--model", default="claude-opus-5-5")
+    ap.add_argument("--model", required=True, help="a current Claude model ID (see the Models API)")
     ap.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "max"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--dry_run", action="store_true", help="only estimate input tokens; no API call")

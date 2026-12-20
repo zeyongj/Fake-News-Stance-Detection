@@ -25,6 +25,9 @@ from fncr.features import tokens  # noqa: E402
 from fncr.metrics import all_metrics, cluster_bootstrap, expected_calibration_error  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "results")
+LEGACY_DIR = os.path.join(os.path.dirname(__file__), "..", "legacy_2021", "output")
+LEGACY_PREDICTIONS = ["BERT.csv", "BernoulliNB_with_CountVectorizer.csv", "BernoulliNB_with_TfidfVectorizer.csv",
+                      "LogisticRegression_with_CountVectorizer.csv", "LogisticRegression_with_TfidfVectorizer.csv"]
 SEEDS = [0, 1, 2]
 SYSTEMS = {"bow_2021_fixed": Bow2021Fixed, "feat_gbdt": FeatureGBDT, "pair_tfidf_lr": PairTfidfLR, "two_stage": TwoStage}
 
@@ -42,8 +45,8 @@ def r4(d):
 
 def exp_reproduce_2021(train, test):
     out = {}
-    for f in sorted(os.listdir("legacy_2021")):
-        pred = pd.read_csv(os.path.join("legacy_2021", f))["Stance"]
+    for f in LEGACY_PREDICTIONS:
+        pred = pd.read_csv(os.path.join(LEGACY_DIR, f))["Stance"]
         m = all_metrics(test["stance"], pred)
         m["macro_f1_ci95"] = cluster_bootstrap(test["stance"], pred, test["body_id"], "macro_f1")
         m["fnc_ci95"] = cluster_bootstrap(test["stance"], pred, test["body_id"], "fnc")
@@ -172,7 +175,7 @@ def exp_contrast(train, test):
 
 
 def exp_error_2021(train, test):
-    pred = pd.read_csv("legacy_2021/BERT.csv")["Stance"].to_numpy()
+    pred = pd.read_csv(os.path.join(LEGACY_DIR, "BERT.csv"))["Stance"].to_numpy()
     g = test["stance"].to_numpy()
     blen = test["body"].map(lambda b: len(str(b).split())).to_numpy()
     out = {}

@@ -34,7 +34,7 @@ def test_utility_matches_official_on_all_pairs():
 @pytest.mark.skipif(not os.path.exists(GOLD), reason="run scripts/download_data.sh first")
 def test_reproduces_2021_bert_score():
     gold = pd.read_csv(GOLD)["Stance"]
-    pred = pd.read_csv(os.path.join(ROOT, "legacy_2021/BERT.csv"))["Stance"]
+    pred = pd.read_csv(os.path.join(ROOT, "legacy_2021/output/BERT.csv"))["Stance"]
     raw, mx, rel = fnc_score(gold, pred)
     assert raw == pytest.approx(10068.25) and mx == pytest.approx(11651.25)
     assert raw == pytest.approx(official_score(gold, pred))

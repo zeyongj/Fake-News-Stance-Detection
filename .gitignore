@@ -6,3 +6,12 @@ runs/
 *.npz
 !results/**/*.npz
 .env
+
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.blg
+paper/*.bbl
