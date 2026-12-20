@@ -228,7 +228,7 @@ if __name__ == "__main__":
     ap.add_argument("--experiment", nargs="*", default=[])
     ap.add_argument("--all", action="store_true")
     a = ap.parse_args()
-    exps = ["reproduce_2021", "leakage", "main", "artifacts", "contrast", "error_2021"] if a.all else a.experiment
+    exps = ["reproduce_2021", "leakage", "main", "significance", "artifacts", "contrast", "error_2021", "examples"] if a.all else a.experiment
     train, test = load_fnc()
     for e in exps:
         print(f"== {e}")
