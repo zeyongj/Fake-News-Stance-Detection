@@ -1,0 +1,68 @@
+{
+  "body_words_0_200": {
+    "fnc": 0.8674,
+    "macro_f1": 0.6844,
+    "accuracy": 0.9004,
+    "f1_agree": 0.6079,
+    "f1_disagree": 0.3387,
+    "f1_discuss": 0.8207,
+    "f1_unrelated": 0.9705,
+    "n": 7392
+  },
+  "body_words_200_350": {
+    "fnc": 0.8871,
+    "macro_f1": 0.7158,
+    "accuracy": 0.9211,
+    "f1_agree": 0.6837,
+    "f1_disagree": 0.3564,
+    "f1_discuss": 0.8386,
+    "f1_unrelated": 0.9843,
+    "n": 8985
+  },
+  "body_words_350_600": {
+    "fnc": 0.8516,
+    "macro_f1": 0.6875,
+    "accuracy": 0.8959,
+    "f1_agree": 0.5497,
+    "f1_disagree": 0.4277,
+    "f1_discuss": 0.7913,
+    "f1_unrelated": 0.9813,
+    "n": 6110
+  },
+  "body_words_600_1000000": {
+    "fnc": 0.8116,
+    "macro_f1": 0.6321,
+    "accuracy": 0.8753,
+    "f1_agree": 0.5353,
+    "f1_disagree": 0.303,
+    "f1_discuss": 0.718,
+    "f1_unrelated": 0.9723,
+    "n": 2926
+  },
+  "body_has_refuting_cue_related_only": {
+    "fnc": 0.7962,
+    "macro_f1": 0.4812,
+    "accuracy": 0.7364,
+    "f1_agree": 0.6286,
+    "f1_disagree": 0.4558,
+    "f1_discuss": 0.8405,
+    "f1_unrelated": 0.0,
+    "n": 4651
+  },
+  "body_no_refuting_cue_related_only": {
+    "fnc": 0.7988,
+    "macro_f1": 0.4034,
+    "accuracy": 0.7426,
+    "f1_agree": 0.6326,
+    "f1_disagree": 0.1205,
+    "f1_discuss": 0.8606,
+    "f1_unrelated": 0.0,
+    "n": 2413
+  },
+  "gold_disagree_predicted_as": {
+    "agree": 221,
+    "discuss": 193,
+    "unrelated": 54,
+    "disagree": 229
+  }
+}

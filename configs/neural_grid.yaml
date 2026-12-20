@@ -1,0 +1,65 @@
+# Neural experiment grid.  Run with scripts/run_neural_grid.py (resumable: finished runs are skipped).
+# Times are rough guides for one A100-40GB; a T4 is about 4-6x slower and needs precision: fp16.
+# Every run uses the body-grouped dev split of its seed and selects the epoch on dev macro-F1.
+defaults:
+  seeds: [0, 1, 2]
+  epochs: 3
+  max_length: 512
+  batch_size: 16
+  precision: bf16
+  loss: weighted_ce
+
+runs:
+  # --- A. Reproduce and fix the 2021 model (step 3 of the plan) ---------------------------
+  - name: bert-base-2021-input        # 2021 setup: concatenated string, plain cross-entropy
+    model: bert-base-uncased
+    lr: 2.0e-5
+    loss: ce
+    extra: ["--concat_input"]
+  - name: bert-base-pair-ce           # + headline/body as a sentence pair
+    model: bert-base-uncased
+    lr: 2.0e-5
+    loss: ce
+  - name: bert-base-pair-wce          # + class-weighted loss
+    model: bert-base-uncased
+    lr: 2.0e-5
+
+  # --- B. Modern encoders (step 4) ---------------------------------------------------------
+  - name: roberta-large
+    model: roberta-large
+    lr: 1.0e-5
+  - name: deberta-v3-large
+    model: microsoft/deberta-v3-large
+    lr: 8.0e-6
+  - name: modernbert-large-512
+    model: answerdotai/ModernBERT-large
+    lr: 2.0e-5
+
+  # --- C. Long bodies (step 5) -------------------------------------------------------------
+  - name: modernbert-large-2048       # native long context, nothing truncated for ~all bodies
+    model: answerdotai/ModernBERT-large
+    lr: 2.0e-5
+    max_length: 2048
+    batch_size: 8
+    extra: ["--grad_accum", "2"]
+  - name: deberta-v3-large-evidence300  # headline-guided evidence selection, 300-word budget
+    model: microsoft/deberta-v3-large
+    lr: 8.0e-6
+    extra: ["--evidence_budget", "300"]
+
+  # --- D. Two-stage (step 6): stage 2 on related pairs only; combine with a 4-way run --------
+  - name: deberta-v3-large-stage2-focal
+    model: microsoft/deberta-v3-large
+    lr: 8.0e-6
+    loss: focal
+    extra: ["--stage", "related"]
+
+  # --- E. Distillation (step 8): student learns from a teacher's train-split probabilities --
+  # Teacher probabilities on the student's own training rows are over-confident when the
+  # teacher was trained on those rows.  Prefer an LLM teacher (fncr.llm.llm_baseline
+  # --split train) or cross-fitted teachers; this run is the simple in-domain variant.
+  - name: modernbert-base-kd-from-deberta
+    model: answerdotai/ModernBERT-base
+    lr: 3.0e-5
+    teacher: deberta-v3-large           # uses runs/deberta-v3-large-s{seed}/train_probs.npy
+    extra: ["--kd_alpha", "0.5", "--kd_T", "2.0"]
