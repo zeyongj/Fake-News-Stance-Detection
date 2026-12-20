@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from fncr import LABELS, LABEL2ID  # noqa: E402
 from fncr.classical import Bow2021Fixed, FeatureGBDT, PairTfidfLR, TwoStage  # noqa: E402
 from fncr.contrast import build_contrast  # noqa: E402
-from fncr.data import grouped_split, leakage_report, load_fnc, row_random_split  # noqa: E402
+from fncr.data import grouped_split, leakage_report, load_arc, load_fnc, row_random_split  # noqa: E402
 from fncr.decision import apply_log_bias, argmax_rule, fnc_optimal, tune_log_bias  # noqa: E402
 from fncr.features import tokens  # noqa: E402
 from fncr.metrics import all_metrics, cluster_bootstrap, expected_calibration_error, paired_cluster_bootstrap_diff  # noqa: E402
@@ -223,12 +223,40 @@ def exp_examples(train, test):
     save("error_examples.json", out)
 
 
+def exp_cross_dataset(train, test):
+    """Train on FNC-1 or ARC, test on both (Hanselowski et al., 2018, ran FNC<->ARC transfer for 2017 systems)."""
+    arc_tr, arc_te = load_arc()
+    rows = []
+    for sys_name in ["feat_gbdt", "pair_tfidf_lr", "two_stage"]:
+        for seed in SEEDS:
+            fnc_tr = train.iloc[grouped_split(train, seed=seed).train_idx]
+            for src, tr_df in [("FNC", fnc_tr), ("ARC", arc_tr)]:
+                m = SYSTEMS[sys_name]().fit(tr_df, seed=seed)
+                for tgt, te_df in [("FNC", test), ("ARC", arc_te)]:
+                    mt = all_metrics(te_df["label"], argmax_rule(m.predict_proba(te_df)))
+                    mt.update(system=sys_name, seed=seed, train=src, test=tgt)
+                    rows.append(mt)
+                    print(sys_name, seed, src, "->", tgt, round(mt["macro_f1"], 4))
+    df = pd.DataFrame(rows)
+    df.to_csv(os.path.join(OUT, "cross_dataset_runs.csv"), index=False)
+    cols = ["fnc", "macro_f1", "f1_agree", "f1_disagree", "f1_discuss", "f1_unrelated"]
+    agg = df.groupby(["system", "train", "test"])[cols].agg(["mean", "std"]).round(4)
+    agg.to_csv(os.path.join(OUT, "cross_dataset_summary.csv"))
+    stats = {"arc_train_pairs": len(arc_tr), "arc_test_pairs": len(arc_te),
+             "arc_test_distribution": {k: round(v, 4) for k, v in arc_te["stance"].value_counts(normalize=True).items()},
+             "arc_test_bodies_seen_in_train": round(float(arc_te["body_id"].isin(set(arc_tr["body_id"])).mean()), 4),
+             "arc_test_headlines_seen_in_train": round(float(arc_te["headline"].isin(set(arc_tr["headline"])).mean()), 4)}
+    save("cross_dataset_stats.json", stats)
+    print(agg.to_string())
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--experiment", nargs="*", default=[])
     ap.add_argument("--all", action="store_true")
     a = ap.parse_args()
-    exps = ["reproduce_2021", "leakage", "main", "significance", "artifacts", "contrast", "error_2021", "examples"] if a.all else a.experiment
+    exps = ["reproduce_2021", "leakage", "main", "significance", "artifacts", "contrast", "error_2021", "examples",
+            "cross_dataset"] if a.all else a.experiment
     train, test = load_fnc()
     for e in exps:
         print(f"== {e}")

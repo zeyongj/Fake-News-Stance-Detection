@@ -79,3 +79,34 @@ def leakage_report(df: pd.DataFrame, split: Split) -> dict:
         "dev_rows_body_seen_in_train": float(dv["body_id"].isin(set(tr["body_id"])).mean()),
         "dev_rows_headline_seen_in_train": float(dv["headline"].isin(set(tr["headline"])).mean()),
     }
+
+
+# --- ARC (Hanselowski et al., 2018): FNC-format stance data built from user posts on debate claims ---
+UKP_REPO = "https://github.com/UKPLab/coling2018_fake-news-challenge.git"
+UKP_COMMIT = "6446c4459b520b7f7713bc66117917e341d899dc"
+ARC_SUBDIR = "data/fnc-1/corpora/ARC"
+
+
+def ensure_arc(data_dir: str = "data/arc") -> str:
+    """Fetch only the ARC folder of the UKP repository (sparse, pinned commit)."""
+    target = os.path.join(data_dir, ARC_SUBDIR)
+    if not os.path.exists(os.path.join(target, "arc_stances_test.csv")):
+        os.makedirs(data_dir, exist_ok=True)
+        run = lambda *c: subprocess.run(list(c), check=True, cwd=data_dir)
+        run("git", "init", "-q")
+        run("git", "remote", "add", "origin", UKP_REPO)
+        run("git", "sparse-checkout", "set", ARC_SUBDIR)
+        run("git", "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", UKP_COMMIT)
+        run("git", "checkout", "-q", "FETCH_HEAD")
+    return target
+
+
+def load_arc(data_dir: str = "data/arc") -> tuple[pd.DataFrame, pd.DataFrame]:
+    """ARC train and test frames in the same format as ``load_fnc``.
+
+    Note: the released ARC split shares bodies and all 183 test headlines (claims) with
+    training, so in-domain ARC scores are optimistic; cross-dataset scores are not affected."""
+    d = ensure_arc(data_dir)
+    rd = lambda f: pd.read_csv(os.path.join(d, f), encoding="utf-8")
+    bodies = rd("arc_bodies.csv")
+    return _merge(rd("arc_stances_train.csv"), bodies), _merge(rd("arc_stances_test.csv"), bodies)

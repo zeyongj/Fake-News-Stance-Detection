@@ -51,6 +51,17 @@ def main():
         L += ["", "Seed-0 clustered 95% CIs (argmax): " + "; ".join(
             f"{s}: macro-F1 {v['macro_f1_ci95'][0]:.3f}-{v['macro_f1_ci95'][1]:.3f}, FNC {pct(v['fnc_ci95'][0])}-{pct(v['fnc_ci95'][1])}%"
             for s, v in ci.items())]
+    p = os.path.join(R, "cross_dataset_runs.csv")
+    if os.path.exists(p):
+        cd = pd.read_csv(p)
+        L += ["\n## 7. Cross-dataset transfer (FNC-1 <-> ARC), argmax rule, mean ± std over 3 seeds\n",
+              "| System | Train | Test | FNC % | macro-F1 | F1 disagree |", "|---|---|---|---|---|---|"]
+        g = cd.groupby(["system", "train", "test"])[["fnc", "macro_f1", "f1_disagree"]]
+        mean, std = g.mean(), g.std()
+        for k in mean.index:
+            L.append(f"| {k[0]} | {k[1]} | {k[2]} | {pct(mean.loc[k, 'fnc'])} ± {pct(std.loc[k, 'fnc'])} | "
+                     f"{mean.loc[k, 'macro_f1']:.3f} ± {std.loc[k, 'macro_f1']:.3f} | "
+                     f"{mean.loc[k, 'f1_disagree']:.3f} ± {std.loc[k, 'f1_disagree']:.3f} |")
     for name, title in [("artifacts.json", "4. Dataset artifacts"), ("contrast.json", "5. Negation contrast set (automatic, unvalidated)"),
                         ("error_analysis_2021_bert.json", "6. Error analysis of the 2021 BERT predictions")]:
         p = os.path.join(R, name)

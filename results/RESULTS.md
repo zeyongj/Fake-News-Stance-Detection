@@ -44,6 +44,23 @@ Decision rules: `argmax`; `fnc_bayes` = expected-FNC-score-maximising rule; `mac
 
 Seed-0 clustered 95% CIs (argmax): bow_2021_fixed: macro-F1 0.237-0.261, FNC 39.3-44.1%; feat_gbdt: macro-F1 0.519-0.556, FNC 76.2-79.5%; pair_tfidf_lr: macro-F1 0.565-0.610, FNC 79.6-82.6%; two_stage: macro-F1 0.558-0.592, FNC 78.3-81.5%
 
+## 7. Cross-dataset transfer (FNC-1 <-> ARC), argmax rule, mean ± std over 3 seeds
+
+| System | Train | Test | FNC % | macro-F1 | F1 disagree |
+|---|---|---|---|---|---|
+| feat_gbdt | ARC | ARC | 62.2 ± 0.2 | 0.441 ± 0.007 | 0.381 ± 0.010 |
+| feat_gbdt | ARC | FNC | 58.1 ± 0.5 | 0.372 ± 0.004 | 0.141 ± 0.008 |
+| feat_gbdt | FNC | ARC | 55.7 ± 0.5 | 0.352 ± 0.003 | 0.015 ± 0.010 |
+| feat_gbdt | FNC | FNC | 78.0 ± 0.2 | 0.527 ± 0.009 | 0.065 ± 0.019 |
+| pair_tfidf_lr | ARC | ARC | 62.7 ± 0.0 | 0.463 ± 0.000 | 0.441 ± 0.000 |
+| pair_tfidf_lr | ARC | FNC | 59.7 ± 0.0 | 0.372 ± 0.000 | 0.098 ± 0.000 |
+| pair_tfidf_lr | FNC | ARC | 57.8 ± 0.1 | 0.365 ± 0.004 | 0.032 ± 0.005 |
+| pair_tfidf_lr | FNC | FNC | 81.4 ± 0.2 | 0.589 ± 0.001 | 0.100 ± 0.002 |
+| two_stage | ARC | ARC | 64.5 ± 0.3 | 0.504 ± 0.003 | 0.451 ± 0.002 |
+| two_stage | ARC | FNC | 61.6 ± 0.0 | 0.370 ± 0.001 | 0.096 ± 0.001 |
+| two_stage | FNC | ARC | 57.1 ± 0.4 | 0.358 ± 0.004 | 0.039 ± 0.014 |
+| two_stage | FNC | FNC | 80.4 ± 0.4 | 0.578 ± 0.003 | 0.081 ± 0.006 |
+
 ## 4. Dataset artifacts
 
 ```json

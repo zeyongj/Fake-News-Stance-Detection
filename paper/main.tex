@@ -40,9 +40,10 @@ FNC-1 metric, above the 2017 winner, with macro-F1 0.444; our BERT model reaches
 \emph{disagree}. Lexical cues carry much of the signal: a headline-only classifier reaches 0.422 macro-F1 over
 the three related classes against 0.258 for the majority class, and BERT's \emph{disagree} F1 falls from 0.456
 to 0.121 when the body has no common refuting word. Negating the headline of \emph{agree} pairs makes classical
-systems predict \emph{disagree} for only 1--7\% of them. We release a tested implementation of the protocol,
-fixed baselines, shortcut probes and ready-to-run modern encoder, long-context, two-stage, distillation and LLM
-baselines.
+systems predict \emph{disagree} for only 1--7\% of them. Trained on FNC-1 and tested on the ARC corpus, the same
+systems fall from 0.53--0.59 to 0.35--0.37 macro-F1, and their \emph{disagree} F1 to 0.02--0.04. We release a tested implementation of the protocol,
+fixed baselines, shortcut probes, and ready-to-run neural experiments, including a set sized for a free
+cloud GPU.
 \end{abstract}
 
 \section{Introduction}
@@ -72,9 +73,10 @@ transfer. \citet{slovikovskaya-attardi-2020-transfer} fine-tuned BERT, XLNet and
 \citep{liu2019roberta}; RoBERTa-base reached 89.2\% FNC and 0.781 macro-F1. Random versus standard splits
 \citep{gorman-bedrick-2019-need,sogaard-etal-2021-need}, hypothesis-only baselines
 \citep{poliak-etal-2018-hypothesis}, annotation artifacts \citep{gururangan-etal-2018-annotation} and contrast
-sets \citep{gardner-etal-2020-evaluating} motivate our protocol and probes. Claim verification with retrieved
+sets \citep{gardner-etal-2020-evaluating} and counterfactual augmentation \citep{kaushik2020learning} motivate our protocol and probes. Claim verification with retrieved
 evidence \citep{thorne-etal-2018-fever,schlichtkrull2023averitec} places stance detection inside a larger
-pipeline.
+pipeline. Entailment models can serve as zero-shot classifiers \citep{yin-etal-2019-benchmarking}, which
+our released NLI baseline applies to stance.
 
 \section{Protocol}
 
@@ -257,15 +259,74 @@ the classical systems change their prediction for 27.5--31.2\% of pairs and outp
 0.9--7.2\%. For the 1,306 \emph{discuss} pairs, whose label should not change, they change 29.9--33.5\% of
 predictions: the edit moves predictions about equally whether or not it should.
 
-\section{Released implementation}
+\subsection{Cross-dataset transfer}
+
+ARC \citep{hanselowski-etal-2018-retrospective} pairs user posts about 183 claims with the same four labels
+(14,233 training and 3,559 test pairs; 75.1\% \emph{unrelated}, 10.5\% \emph{disagree}, 9.4\% \emph{agree},
+5.0\% \emph{discuss} in test). We train each classical system on the grouped FNC-1 training split of its seed or
+on ARC training data and test on both test sets (Table~\ref{tab:cross}). Every system loses about a third of its
+macro-F1 when moved from FNC-1 to ARC, and \emph{disagree} almost disappears: its F1 is 0.02--0.04 on ARC
+although \emph{disagree} is ARC's largest related class. Training on ARC does not transfer back either (0.37
+on FNC-1). In-domain ARC scores are optimistic: all 183 test claims and 96\% of test bodies also occur in ARC
+training data, so ARC$\rightarrow$ARC is not a held-out estimate.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccc}
+\toprule
+ & \multicolumn{2}{c}{Train FNC-1} & \multicolumn{2}{c}{Train ARC} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+System & FNC & ARC & ARC$^\dagger$ & FNC & dis.\ F1 \\
+\midrule
+Feature GBDT & .527 & .352 & .441 & .372 & .015 \\
+Pair LR & .589 & .365 & .463 & .372 & .032 \\
+Two-stage & .578 & .358 & .504 & .370 & .039 \\
+\bottomrule
+\end{tabular}
+\caption{Macro-F1 across datasets (argmax rule, mean of 3 seeds; standard deviations $\le$.009). The last column
+is \emph{disagree} F1 for FNC-1$\rightarrow$ARC. $^\dagger$ARC test claims all occur in ARC training data.}
+\label{tab:cross}
+\end{table}
+
+\section{Released implementation and pending experiments}
 
 The repository contains the protocol, the systems above and code for the neural follow-up, each smoke-tested end
 to end: fine-tuning of BERT, RoBERTa, DeBERTa-v3 \citep{he2021debertav3} and ModernBERT
 \citep{warner2024modernbert} with headline--body pair input, class-weighted or focal loss \citep{lin2017focal},
 model selection on grouped development macro-F1, a two-stage variant, headline-guided evidence selection for
 long bodies, ModernBERT at 2,048 tokens, knowledge distillation \citep{hinton2015distilling}, and a zero/few-shot
-LLM baseline with structured output. Every neural run also scores the negation contrast set. We do not report
-neural results here: they are the subject of the next version of this paper.
+LLM baseline with structured output. Every neural run also scores the negation contrast set and, optionally,
+the ARC test set.
+
+A second set of experiments fits a free Colab T4 GPU and needs no paid API (Table~\ref{tab:pending}): base-size
+encoders with three seeds; training with negated copies of related pairs \citep{kaushik2020learning}; a
+truncation ablation (128, 256 and 512 tokens, keeping the end of the body instead of the start, and headline-guided
+evidence selection); a zero-shot NLI baseline that maps entailment, contradiction and neutral to
+\emph{agree}, \emph{disagree} and \emph{discuss} \citep{yin-etal-2019-benchmarking}; and a small open
+instruction-tuned LLM \citep{qwen2025qwen25} scored by the probability of the answer letter. These have not
+been run yet; their cells are marked pending and no number has been estimated.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccc}
+\toprule
+Experiment & mF1 & dis. & ARC \\
+\midrule
+BERT / RoBERTa (base) & pend. & pend. & pend. \\
+DeBERTa-v3 / ModernBERT (base) & pend. & pend. & pend. \\
+RoBERTa + negated pairs & pend. & pend. & pend. \\
+RoBERTa, 128/256 tok., body end & pend. & pend. & pend. \\
+RoBERTa + evidence selection & pend. & pend. & pend. \\
+Zero-shot NLI (DeBERTa-v3) & pend. & pend. & pend. \\
+Qwen2.5-1.5B, zero-shot & pend. & pend. & pend. \\
+\bottomrule
+\end{tabular}
+\caption{Free-tier GPU experiments, released and not yet run. mF1 = macro-F1 and dis.\ = \emph{disagree} F1
+on FNC-1 test; ARC = macro-F1 on ARC test. The LLM is scored on a stratified 2,000-pair subset.}
+\label{tab:pending}
+\end{table}
 
 \section{Conclusion}
 
@@ -281,8 +342,9 @@ splitting by body, and adding one-side and contrast probes as a routine part of 
 The negation contrast set is produced by a rule and has not been validated by people; some negated headlines are
 ungrammatical or change meaning in ways the mapped label does not capture. The classical systems are our own
 re-implementations, not the 2017 code. The length analysis is confounded with topic. The refuting-cue list is
-small and hand-picked. Neural and LLM results are not yet included, so the probes have been applied to the 2021
-BERT predictions and to classical systems only. FNC-1 is English news and our conclusions may not
+small and hand-picked. Neural and LLM results are not yet included, so the probes and the cross-dataset test
+have been applied to the 2021 BERT predictions and to classical systems only. The ARC test set shares claims and
+most bodies with ARC training data. FNC-1 is English news and our conclusions may not
 transfer to other languages, domains or claim verification with retrieved evidence.
 
 \section*{Ethics Statement}
@@ -332,8 +394,17 @@ uses batch size 8 with two accumulation steps. Evidence selection keeps the lead
 the highest headline overlap up to 300 words. Focal loss uses $\gamma=2$. Distillation mixes the task loss and a
 temperature-2 KL term with weight 0.5.
 
+\paragraph{Free-tier grid (released, not yet run).} Same training recipe on a T4 GPU in fp16. Learning
+rates: BERT-base, RoBERTa-base and DeBERTa-v3-base $2\times10^{-5}$, ModernBERT-base $3\times10^{-5}$.
+DeBERTa-v3 and ModernBERT use batch size 8 with two accumulation steps. Negation augmentation adds a negated copy
+of each eligible related training pair with probability 0.5. The NLI baseline uses the
+\texttt{cross-encoder/nli-deberta-v3-base} checkpoint with the body (evidence-selected to 300 words) as premise and
+the headline as hypothesis; relatedness comes from the classical two-stage system or from gold labels. The LLM
+baseline uses Qwen2.5-1.5B-Instruct with greedy letter scoring, bodies cut to 300 words and prompts to 3,072
+tokens.
+
 \paragraph{Compute and software.} All reported numbers were produced on a 4-core CPU with 15\,GB of memory and no
-GPU; the full classical pipeline takes about 20 minutes. Python 3.13, scikit-learn 1.10.0, NumPy 2.5.3, pandas
+GPU; the full classical pipeline, including the ARC transfer runs, takes under an hour. Python 3.13, scikit-learn 1.10.0, NumPy 2.5.3, pandas
 3.0.5, SciPy 1.18.1. Code, configuration and every result file are in the repository.
 
 \section{Responsible NLP checklist}

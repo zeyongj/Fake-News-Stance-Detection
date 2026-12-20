@@ -1,0 +1,12 @@
+{
+  "arc_train_pairs": 14233,
+  "arc_test_pairs": 3559,
+  "arc_test_distribution": {
+    "unrelated": 0.7513,
+    "disagree": 0.1045,
+    "agree": 0.0938,
+    "discuss": 0.0503
+  },
+  "arc_test_bodies_seen_in_train": 0.9604,
+  "arc_test_headlines_seen_in_train": 1.0
+}

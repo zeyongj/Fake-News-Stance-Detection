@@ -74,6 +74,7 @@ the official `scorer.py`), `legacy_2021/report.pdf`, `legacy_2021/presentation.p
 | Headline-only stance classifier (related pairs) | macro-F1 0.422 against 0.258 for the majority class |
 | 2021 BERT *disagree* F1 with / without a refuting word in the body | 0.456 / 0.121 |
 | Negated headlines of *agree* pairs (classical systems) | Predicted *disagree* for only 1%–7% of pairs |
+| Trained on FNC-1, tested on the ARC corpus (classical systems) | macro-F1 falls from 0.53–0.59 to 0.35–0.37; *disagree* F1 falls to 0.02–0.04 |
 
 Every number comes from code in this repository; the full tables are in
 [`results/RESULTS.md`](results/RESULTS.md).
@@ -84,6 +85,8 @@ Every number comes from code in this repository; the full tables are in
 |---|---|
 | Re-scoring of the 2021 predictions, leakage study, classical baselines (3 seeds), decision rules, shortcut probes, negation contrast set, error analysis | Measured on CPU |
 | BERT / RoBERTa / DeBERTa-v3 / ModernBERT fine-tuning, ModernBERT at 2,048 tokens, evidence selection, two-stage, distillation | Implemented and smoke-tested end to end on CPU with a tiny random model; results need a GPU run of [`notebooks/colab_neural.ipynb`](notebooks/colab_neural.ipynb) |
+| Free-tier GPU set (no API): base-size BERT / RoBERTa / DeBERTa-v3 / ModernBERT with 3 seeds, negation-augmented training, truncation ablation, zero-shot NLI, Qwen2.5-1.5B zero-shot, ARC transfer of every model | Implemented and smoke-tested on CPU; **pending** a run of [`notebooks/colab_free_tier.ipynb`](notebooks/colab_free_tier.ipynb) on a free Colab T4 |
+| Cross-dataset test on ARC, classical systems | Measured on CPU |
 | LLM baseline (Claude API, Message Batches, structured output) | Implemented, not run (paid API) |
 
 ## Repository layout
@@ -93,11 +96,14 @@ legacy_2021/         the 2021 project as submitted: source/project.ipynb, output
                      report.pdf, presentation.pdf, original README
 src/fncr/            data loading and grouped splits, metrics (exact official scorer), features,
                      classical systems, decision rules, negation contrast set
-src/fncr/neural/     train_encoder.py: pair input, weighted/focal loss, two-stage, evidence selection, distillation
-src/fncr/llm/        llm_baseline.py: zero/few-shot LLM baseline
-scripts/             run_classical.py, run_neural_grid.py, evaluate_runs.py, analyze_run.py, make_tables.py
-configs/             neural_grid.yaml: every GPU experiment, 3 seeds each
-notebooks/           colab_neural.ipynb
+src/fncr/neural/     train_encoder.py: pair input, weighted/focal loss, two-stage, evidence selection, distillation,
+                     negation augmentation, truncation side, ARC evaluation; zero_shot_nli.py
+src/fncr/llm/        llm_baseline.py: zero/few-shot Claude baseline (paid API);
+                     open_llm_zero_shot.py: small open LLM scored by answer-letter probability (free GPU)
+scripts/             run_classical.py, run_neural_grid.py, evaluate_runs.py, analyze_run.py, make_tables.py,
+                     summarize_free_colab.py
+configs/             neural_grid.yaml: every GPU experiment, 3 seeds each; free_colab.yaml: the free-T4 subset
+notebooks/           colab_neural.ipynb (A100/L4), colab_free_tier.ipynb (free T4, no API)
 results/             every measured number (JSON / CSV) and RESULTS.md
 paper/               ACL-format paper (main.tex, references.bib, main.pdf)
 tests/               the metric equals the official scorer; splits do not leak; the Bayes rule is exact
@@ -107,14 +113,18 @@ tests/               the metric equals the official scorer; splits do not leak; 
 
 ```bash
 pip install -r requirements.txt
-bash scripts/download_data.sh            # public FNC-1 data, downloaded at run time
+bash scripts/download_data.sh            # public FNC-1 and ARC data, downloaded at run time
 python -m pytest -q
-python scripts/run_classical.py --all    # about 25 minutes on 4 CPU cores, incl. significance tests
+python scripts/run_classical.py --all    # under an hour on 4 CPU cores, incl. significance and ARC transfer
 python scripts/make_tables.py
 python scripts/make_figures.py           # paper figures; then: cd paper && latexmk -pdf main.tex
 ```
 
-GPU experiments: open `notebooks/colab_neural.ipynb` in Colab (Runtime > GPU), or locally
+Free GPU experiments: open [`notebooks/colab_free_tier.ipynb`](notebooks/colab_free_tier.ipynb) in Colab,
+choose Runtime > Change runtime type > T4 GPU, run the cells in order, and keep the zip the last cell downloads.
+Seed 0 of every experiment runs first; finished runs are skipped after a disconnect.
+
+Larger GPU experiments: open `notebooks/colab_neural.ipynb` in Colab (Runtime > GPU), or locally
 
 ```bash
 pip install -r requirements-neural.txt && pip install -e .
@@ -200,11 +210,20 @@ as part of the 2021 submission.
 - 只看标题就能把 related 三分类的 macro-F1 做到 0.422，多数类是 0.258。
 - 2021 BERT 的 disagree F1：正文里有 fake、hoax、denied 等反驳词时是 0.456，没有时只有 0.121。
 - 把 agree 样本的标题改成否定句后，经典模型只有 1% 到 7% 会改判为 disagree。
+- 跨数据集：在 FNC-1 上训练的经典模型拿到 ARC 数据集上测，macro-F1 从 0.53–0.59 掉到 0.35–0.37，
+  disagree F1 只剩 0.02–0.04。
 
 ### 哪些还没跑
 
 BERT、RoBERTa、DeBERTa-v3、ModernBERT 等预训练模型的实验代码已完成，并用随机小模型在 CPU 上跑通，
-真实结果需要用 `notebooks/colab_neural.ipynb` 在 GPU 上跑。LLM 基线代码已完成，没有运行（要付 API 费用）。
+真实结果需要用 GPU 跑。
+
+免费方案（不用 API）：在 Colab 打开 `notebooks/colab_free_tier.ipynb`，运行时选 T4 GPU，按顺序运行各格，
+最后一格会下载 `free_colab_results.zip`。包括：base 版 BERT / RoBERTa / DeBERTa-v3 / ModernBERT（3 个种子）、
+否定句数据增强训练、截断位置消融、零样本 NLI、Qwen2.5-1.5B 零样本，以及所有模型在 ARC 上的跨数据集测试。
+这些结果在论文和本文件里都标为“待测”（pending），没有估算任何数字。
+
+更大的模型用 `notebooks/colab_neural.ipynb`（A100 或 L4）。Claude API 的 LLM 基线代码已完成，没有运行（要付 API 费用）。
 
 ### 复现
 

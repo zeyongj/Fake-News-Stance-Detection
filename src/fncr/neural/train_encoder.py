@@ -28,8 +28,8 @@ from torch.utils.data import DataLoader
 from transformers import AutoModelForSequenceClassification, AutoTokenizer, DataCollatorWithPadding, get_linear_schedule_with_warmup
 
 from .. import LABEL2ID, LABELS
-from ..contrast import build_contrast
-from ..data import grouped_split, load_fnc
+from ..contrast import FLIP, build_contrast, negate
+from ..data import grouped_split, load_arc, load_fnc
 from ..metrics import all_metrics
 from .selection import select_evidence
 
@@ -64,6 +64,21 @@ def encode(tok, df, max_length, evidence_budget, concat_input=False):
     if concat_input:  # the 2021 input: one string "headline[SEP]body", all segment ids 0
         return tok([h + "[SEP]" + b for h, b in zip(df["headline"], bodies)], truncation=True, max_length=max_length)
     return tok(df["headline"].tolist(), bodies, truncation="only_second", max_length=max_length)
+
+
+def augment_with_negation(df, prob, seed):
+    """Add negated-headline copies of related training pairs (agree <-> disagree, discuss stays)."""
+    rng = np.random.default_rng(seed)
+    extra = []
+    for _, r in df[df["stance"].isin(list(FLIP))].iterrows():
+        neg = negate(r["headline"])
+        if neg is not None and rng.random() < prob:
+            stance = FLIP[r["stance"]]
+            extra.append({**r.to_dict(), "headline": neg, "stance": stance, "label": LABEL2ID[stance]})
+    if not extra:
+        return df
+    import pandas as pd
+    return pd.concat([df, pd.DataFrame(extra)], ignore_index=True)
 
 
 def focal_loss(logits, y, weight=None, gamma=2.0):
@@ -122,6 +137,10 @@ def main(argv=None):
     ap.add_argument("--stage", choices=["all", "related"], default="all",
                     help="'related' trains the stage-2 agree/disagree/discuss model on related pairs only")
     ap.add_argument("--evidence_budget", type=int, default=0, help="words kept by headline-guided selection; 0 = off")
+    ap.add_argument("--augment_negation", type=float, default=0.0,
+                    help="probability of adding a negated-headline copy of each related training pair")
+    ap.add_argument("--keep_body_end", action="store_true", help="truncate the start of long bodies instead of the end")
+    ap.add_argument("--eval_arc", action="store_true", help="also score the ARC test set (cross-dataset)")
     ap.add_argument("--concat_input", action="store_true", help="ablation: the 2021 single-string input")
     ap.add_argument("--teacher_dir", default=None, help="directory with teacher train_probs.npy for distillation")
     ap.add_argument("--kd_alpha", type=float, default=0.5)
@@ -144,6 +163,11 @@ def main(argv=None):
         tr, dv = tr[tr.label != UNREL].reset_index(drop=True), dv[dv.label != UNREL].reset_index(drop=True)
     if a.limit:
         tr, dv, test = tr.head(a.limit), dv.head(a.limit), test.head(a.limit)
+    if a.augment_negation:
+        assert not a.teacher_dir, "negation augmentation changes the training rows; do not combine with --teacher_dir"
+        n0 = len(tr)
+        tr = augment_with_negation(tr, a.augment_negation, a.seed)
+        print(f"negation augmentation: {n0} -> {len(tr)} training pairs")
     remap = {g: i for i, g in enumerate(label_ids)}
     y_tr = tr["label"].map(remap).to_numpy()
     y_dv = dv["label"].map(remap).to_numpy()
@@ -158,6 +182,8 @@ def main(argv=None):
         teacher_mask = torch.tensor(has_t, dtype=torch.float)
 
     tok = AutoTokenizer.from_pretrained(a.model)
+    if a.keep_body_end:
+        tok.truncation_side = "left"
     model = AutoModelForSequenceClassification.from_pretrained(
         a.model, num_labels=len(label_ids), ignore_mismatched_sizes=True)  # also allows NLI-tuned checkpoints.to(device)
     collate = DataCollatorWithPadding(tok)
@@ -229,10 +255,20 @@ def main(argv=None):
         cs_loader = make_loader(PairDataset(encode(tok, cs, a.max_length, a.evidence_budget, a.concat_input),
                                             np.zeros(len(cs), dtype=int)), collate, a.batch_size * 4, False, a.seed)
         np.save(os.path.join(a.out, "contrast_probs.npy"), to_full4(predict(model, cs_loader, device, amp_dtype), label_ids))
+    if a.eval_arc and a.stage == "all":
+        _, arc_te = load_arc()
+        if a.limit:
+            arc_te = arc_te.head(a.limit)
+        arc_loader = make_loader(PairDataset(encode(tok, arc_te, a.max_length, a.evidence_budget, a.concat_input),
+                                             np.zeros(len(arc_te), dtype=int)), collate, a.batch_size * 4, False, a.seed)
+        arc_probs = to_full4(predict(model, arc_loader, device, amp_dtype), label_ids)
+        np.save(os.path.join(a.out, "arc_test_probs.npy"), arc_probs)
     result = {"args": vars(a), "history": history, "best_dev_macro_f1": best,
               "n_train": len(tr), "n_dev": len(dv), "n_test": len(test), "torch": torch.__version__}
     if a.stage == "all" and not a.limit:
         result["test"] = all_metrics(test["label"].to_numpy(), probs["test"].argmax(1))
+        if a.eval_arc:
+            result["arc_test"] = all_metrics(arc_te["label"].to_numpy(), arc_probs.argmax(1))
     with open(os.path.join(a.out, "result.json"), "w") as f:
         json.dump(result, f, indent=2)
     print("done", json.dumps(result.get("test", {})))

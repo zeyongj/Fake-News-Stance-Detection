@@ -1,0 +1,35 @@
+# Experiments sized for a free Colab T4 (16 GB, fp16).  Run with scripts/run_neural_grid.py
+#   --config configs/free_colab.yaml --precision fp16 [--only NAME ...] [--seeds 0]
+# Finished runs are skipped, so the grid can be resumed after a disconnect.
+# DeBERTa-v3 and ModernBERT use batch 8 x 2 accumulation steps (same effective batch of 16) to fit in 16 GB.
+# Every run also scores the negation contrast set and the ARC test set (cross-dataset).
+defaults:
+  seeds: [0, 1, 2]
+  epochs: 3
+  max_length: 512
+  batch_size: 16
+  precision: fp16
+  loss: weighted_ce
+
+runs:
+  # --- 1. Base-size encoders: the neural results the paper still needs ----------------------
+  - {name: bert-base,         model: bert-base-uncased,            lr: 2.0e-5, extra: ["--eval_arc"]}
+  - {name: roberta-base,      model: roberta-base,                 lr: 2.0e-5, extra: ["--eval_arc"]}
+  - {name: deberta-v3-base,   model: microsoft/deberta-v3-base,    lr: 2.0e-5, batch_size: 8, extra: ["--eval_arc", "--grad_accum", "2"]}
+  - {name: modernbert-base,   model: answerdotai/ModernBERT-base,  lr: 3.0e-5, batch_size: 8, extra: ["--eval_arc", "--grad_accum", "2"]}
+
+  # --- 3. Negation augmentation (consistency through counterfactual training pairs) ---------
+  - {name: roberta-base-negaug, model: roberta-base, lr: 2.0e-5, extra: ["--eval_arc", "--augment_negation", "0.5"]}
+
+  # --- 4. Where in the body is the stance?  Truncation ablation on roberta-base ------------
+  #     (the 512-token head is the roberta-base run above)
+  - {name: roberta-base-len128,       model: roberta-base, lr: 2.0e-5, max_length: 128, extra: ["--eval_arc"]}
+  - {name: roberta-base-len256,       model: roberta-base, lr: 2.0e-5, max_length: 256, extra: ["--eval_arc"]}
+  - {name: roberta-base-tail512,      model: roberta-base, lr: 2.0e-5, extra: ["--eval_arc", "--keep_body_end"]}
+  - {name: roberta-base-evidence150-len256, model: roberta-base, lr: 2.0e-5, max_length: 256,
+     extra: ["--eval_arc", "--evidence_budget", "150"]}
+  - {name: roberta-base-evidence300,  model: roberta-base, lr: 2.0e-5, extra: ["--eval_arc", "--evidence_budget", "300"]}
+
+# 2. Zero-shot NLI and 5. small open LLMs are inference-only scripts (no training):
+#    python -m fncr.neural.zero_shot_nli --model cross-encoder/nli-deberta-v3-base --eval_arc --out RUNS/nli-deberta-v3-base
+#    python -m fncr.llm.open_llm_zero_shot --model Qwen/Qwen2.5-1.5B-Instruct --subset 2000 --out RUNS/qwen2.5-1.5b-zs
