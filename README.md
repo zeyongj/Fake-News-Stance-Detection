@@ -1,105 +1,115 @@
-# Prompt-based Text Matching Methods for Fake News Stance Detection
+# FNC-1 Revisited
 
-## Introudction
-- SFU CMPT 413/713: Computational Linguistics/Natural Language Processing Course Project.
-- Project duration is from October 2021 to December 2021.
-- Text stance detection means that the machine learning system accepts two pieces of input text, and then output the stance relationship between the two pieces of text, such as agreement, opposition, or neutrality.
-- This project is dedicated to using the BERT pre-training model to implement the classifier of stance detection related to fake news recognition.
-- Fake News Challenge (FNC-1) is selected as the experimental environment, and the BERT model is used to process FNC task data, and an accuracy rate of 90.37% is obtained.
-- For more details, please check the `report.pdf`.
-- To view our presentation, please check the [project website](https://www.zeyongjin.net/post/project-003-nlp-prompt-based-text-matching-methods-for-fake-news-stance-detection), the slides `presentation.pdf` are also available in this repo.
-- The professor is Dr. Angel Chang.
-- The group members are Zeyong Jin (zeyongj@sfu.ca), Yuqing Wu (ywa292@sfu.ca) and Zhi Feng (zhif@sfu.ca).
-- The icon of this team AWSL is <img src="https://emojipedia-us.s3.amazonaws.com/content/2021/06/11/emojipedia-g4-awsl.png" height="30" width="30">.
+**A leak-free, metric-aware re-evaluation of headline–body stance detection (Fake News Challenge, FNC-1).**
+**[中文说明见下方](#中文说明)**
 
-## Contents
+This repository is the 2026 successor of the 2021 SFU CMPT 413 course project
+[Fake-News-Stance-Detection](https://github.com/zeyongj/Fake-News-Stance-Detection) (kept unchanged). It turns
+that project into a reproducible study: body-grouped splits, macro-F1 as the primary metric with clustered
+confidence intervals and three seeds, fixed and stronger baselines, shortcut probes, a negation contrast set,
+and ready-to-run code for modern encoders, long context, two-stage models, distillation and an LLM baseline.
 
-    source
-    
-    output
-    
-    README.md
-    
-    report.pdf
-    
-    presentation.pdf
+## Status: what is measured and what is not
 
-## Requirements
+| Part | Status |
+|---|---|
+| Re-scoring the 2021 predictions, leakage study, classical baselines (3 seeds), decision rules, shortcut probes, negation contrast set, error analysis of the 2021 BERT | **Measured** on CPU. Numbers in [`results/RESULTS.md`](results/RESULTS.md) |
+| Encoders (BERT, RoBERTa, DeBERTa-v3, ModernBERT), 2,048-token ModernBERT, evidence selection, two-stage, distillation | **Code done and smoke-tested** on CPU with a tiny random model. Needs a GPU: [`notebooks/colab_neural.ipynb`](notebooks/colab_neural.ipynb) |
+| LLM baseline (Claude, Message Batches, structured output) | **Code done, not run** (paid API). Start with `--dry_run`, then `--subset 1000` |
+| Paper | [`paper/draft.md`](paper/draft.md): measured sections written, neural table marked *pending* |
 
-- matplotlib==3.2.2
-- numpy==1.19.5
-- pandas==1.1.5
-- sklearn==1.0.1
-- torch==1.9.0+cu111
-- torch_xla==1.9
-- transformers==4.12.5
+## Key measured findings
 
-## Execution
+| Finding | Number |
+|---|---|
+| 2021 BERT on the official test set | 86.4% FNC score, but macro-F1 0.691 (95% CI 0.667–0.714), *disagree* F1 0.363 |
+| A degenerate system (perfect relatedness, every related pair = *discuss*) | 83.3% FNC score, above the 2017 winner, macro-F1 0.444 |
+| Row-random dev split (2021) | 99.8% of dev pairs share a body with train; dev macro-F1 exceeds test by 0.18–0.27 (0.05–0.09 with a body-grouped split) |
+| Best fixed classical system (pair TF-IDF + overlap features, LR) | 81.4% FNC, macro-F1 0.589 ± 0.001 over 3 seeds (2021 baselines: 0.24–0.28) |
+| Headline-only stance classifier (related pairs) | macro-F1 0.422 vs 0.258 for the majority class |
+| 2021 BERT *disagree* F1 with / without a refuting word in the body | 0.456 / 0.121 |
+| Negated headlines of *agree* pairs (classical systems) | predicted *disagree* for only 1%–7% of pairs |
 
-- Via Google Colab, first running the `project.ipynb` in the source folder for model training. Be prepared for sevral hours or days of execution.
-- After the previous step, running the `scorer.py` in the output folder to evaluate the trained model.
+## Layout
 
-## References
+```
+src/fncr/            data, metrics, features, classical systems, decision rules, contrast set
+src/fncr/neural/     train_encoder.py (pair input, weighted/focal loss, two-stage, evidence selection, distillation)
+src/fncr/llm/        llm_baseline.py (Claude, Message Batches, structured output)
+scripts/             run_classical.py, run_neural_grid.py, evaluate_runs.py, analyze_run.py, make_tables.py
+configs/             neural_grid.yaml (all GPU experiments, 3 seeds each)
+notebooks/           colab_neural.ipynb
+results/             every measured number (JSON/CSV) + RESULTS.md
+legacy_2021/         the 2021 prediction files, re-scored in results/reproduce_2021.json
+paper/               draft.md
+tests/               metric equals the official scorer; splits do not leak; Bayes rule is exact
+```
 
-- David M Blei, Andrew Y Ng, and Michael I Jordan. 2003. Latent dirichlet allocation. the Journal of machine Learning research, 3:993–1022.
-- Jacob Devlin, Ming-Wei Chang, Kenton Lee, and Kristina Toutanova. 2018. Bert: Pre-training of deep bidirectional transformers for language understanding. arXiv preprint arXiv:1810.04805.
-- Baotian Hu, Zhengdong Lu, Hang Li, and Qingcai Chen. 2014. Convolutional neural network architectures for matching natural language sentences. In Advances in neural information processing systems, pages 2042–2050.
-- Po-Sen Huang, Xiaodong He, Jianfeng Gao, Li Deng, Alex Acero, and Larry Heck. 2013. Learning deep structured semantic models for web search using clickthrough data. In Proceedings of the 22nd ACM international conference on Information & Knowledge Management, pages 2333–2338.
-- Ling Liu and M Tamer O¨ zsu. 2009. Encyclopedia of database systems, volume 6. Springer New York, NY, USA:.
-- Yinhan Liu, Myle Ott, Naman Goyal, Jingfei Du, Mandar Joshi, Danqi Chen, Omer Levy, Mike Lewis, Luke Zettlemoyer, and Veselin Stoyanov. 2019. Roberta: A robustly optimized bert pretraining approach. arXiv preprint arXiv:1907.11692.
-- Wenpeng Lu, Xu Zhang, Huimin Lu, and Fangfang Li. 2020. Deep hierarchical encoding model for sentence semantic matching. Journal of Visual Communication and Image Representation, 71:102794.
-- Michal Lukasik, PK Srijith, Duy Vu, Kalina Bontcheva, Arkaitz Zubiaga, and Trevor Cohn. 2016. Hawkes processes for continuous time sequence classification: an application to rumour stance classification in twitter. In Proceedings of the 54th Annual Meeting of the Association for Computational Linguistics (Volume 2: Short Papers), pages 393–398.
-- Matthew E Peters, Mark Neumann, Mohit Iyyer, Matt Gardner, Christopher Clark, Kenton Lee, and Luke Zettlemoyer. 2018. Deep contextualized word representations. arXiv preprint arXiv:1802.05365.
-- Alec Radford, Karthik Narasimhan, Tim Salimans, and Ilya Sutskever. 2018. Improving language understanding by generative pre-training.
-- Nils Reimers and Iryna Gurevych. 2019. Sentence-bert: Sentence embeddings using siamese bert-networks. arXiv preprint arXiv:1908.10084.
-- Dhanya Sridhar, James Foulds, Bert Huang, Lise Getoor, and Marilyn Walker. 2015. Joint models of disagreement and stance in online debate. In Proceedings of the 53rd Annual Meeting of the Association for Computational Linguistics and the 7th International Joint Conference on Natural Language Processing (Volume 1: Long Papers), pages 116–125.
-- Christian Stab and Iryna Gurevych. 2017. Parsing argumentation structures in persuasive essays. Computational Linguistics, 43(3):619–659.
-- Kai Sheng Tai, Richard Socher, and Christopher D Manning. 2015. Improved semantic representations from tree-structured long short-term memory networks. arXiv preprint arXiv:1503.00075.
-- Ming Tan, Cicero Dos Santos, Bing Xiang, and Bowen Zhou. 2016. Improved representation learning for question answer matching. In Proceedings of the 54th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers), pages 464–473.
-- Jeffrey Ullman. 2011. Mining of massive datasets. Cambridge University Press.
-- Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N Gomez, Łukasz Kaiser, and Illia Polosukhin. 2017. Attention is all you need. In Advances in neural information processing systems, pages 5998–6008.
-- Marilyn Walker, Pranav Anand, Rob Abbott, and Ricky Grant. 2012. Stance classification using dialogic properties of persuasion. In Proceedings of the 2012 conference of the North American chapter of the association for computational linguistics: Human language technologies, pages 592–596.
+## Reproduce
 
-## License
+```bash
+pip install -r requirements.txt
+bash scripts/download_data.sh            # public FNC-1 data, not redistributed here
+python -m pytest -q
+python scripts/run_classical.py --all    # about 20 minutes on 4 CPU cores
+python scripts/make_tables.py
+```
 
-This work is licensed under [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0) (or any later version). 
+GPU experiments: open `notebooks/colab_neural.ipynb` in Colab, or
 
-`SPDX-License-Identifier: Apache-2.0-or-later`
+```bash
+pip install -r requirements-neural.txt && pip install -e .
+python scripts/run_neural_grid.py --only roberta-large --seeds 0 1 2
+python scripts/evaluate_runs.py "runs/*-s[0-9]" --out results/neural_summary.csv
+```
 
-## Disclaimer
+LLM baseline (costs money; the dry run prints a token estimate, about 0.57M input tokens for 1,000 pairs):
 
-This repository is ONLY for backup. Students should NEVER use this repository to finish their works, IN ANY WAY.
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY
+python -m fncr.llm.llm_baseline --split test --subset 1000 --out runs/llm-zs-1k --dry_run
+```
 
-It is expected that within this course, the highest standards of academic integrity will be maintained, in
-keeping with SFU’s Policy S10.01, `Code of Academic Integrity and Good Conduct`.
+## Protocol in one paragraph
 
-In this class, collaboration is encouraged for in-class exercises and the team components of the assignments, as well
-as task preparation for group discussions. However, individual work should be completed by the person
-who submits it. Any work that is independent work of the submitter should be clearly cited to make its
-source clear. All referenced work in reports and presentations must be appropriately cited, to include
-websites, as well as figures and graphs in presentations. If there are any questions whatsoever, feel free
-to contact the course instructor about any possible grey areas.
+Development data are 20% of training **bodies**, never rows. Macro-F1 over four classes is primary; per-class
+F1, the official FNC-1 score, accuracy and calibration error are reported; 95% intervals resample bodies. Each
+system is reported under argmax, the Bayes decision rule for the FNC-1 score, and macro-F1-tuned class offsets.
+Neural models select the epoch on grouped-dev macro-F1 and are run with three seeds.
 
-Some examples of unacceptable behaviour:
-- Handing in assignments/exercises that are not 100% your own work (in design, implementation,
-wording, etc.), without a clear/visible citation of the source.
-- Using another student's work as a template or reference for completing your own work.
-- Using any unpermitted resources during an exam.
-- Looking at, or attempting to look at, another student's answer during an exam.
-- Submitting work that has been submitted before, for any course at any institution.
+## License and data
 
-All instances of academic dishonesty will be dealt with severely and according to SFU policy. This means
-that Student Services will be notified, and they will record the dishonesty in the student's file. Students
-are strongly encouraged to review SFU’s Code of Academic Integrity and Good Conduct (S10.01) available
-online at: http://www.sfu.ca/policies/gazette/student/s10-01.html.
+Code: Apache-2.0. FNC-1 data come from the [FakeNewsChallenge/fnc-1](https://github.com/FakeNewsChallenge/fnc-1)
+repository and are downloaded at run time.
 
-## Acknowledgements
+---
 
-During the project, we had several meetings with Prof. Angel Chang of the School of Computing Science, Simon Fraser University. We would like to thank Prof. Chang for giving us beneficial suggestions on determining the topic, the preparation of the presentation and the arrangements of the source file, etc. We also thank the teaching team for providing feedback on our abstract, milestone paper and presentation.
+## 中文说明
 
-## Author
+本仓库是 2021 年 SFU CMPT 413 课程项目
+[Fake-News-Stance-Detection](https://github.com/zeyongj/Fake-News-Stance-Detection) 的 2026 年升级版，旧仓库保持不变。
+目标是把课程项目变成一个可复现的研究：按正文分组切分、以 macro-F1 为主指标并给出按正文聚类的置信区间和 3 个随机种子、
+修好并加强 baseline、数据捷径探针、否定对抗集，以及可直接运行的现代编码器、长文本、两阶段、蒸馏和 LLM 基线代码。
 
-Zeyong Jin
+### 哪些是实测的
 
-December 8th, 2021
+| 部分 | 状态 |
+|---|---|
+| 重算 2021 年预测、泄漏实验、经典 baseline（3 个种子）、决策规则、捷径探针、否定对抗集、2021 BERT 错误分析 | **已在 CPU 上实测**，数字见 `results/RESULTS.md` |
+| BERT、RoBERTa、DeBERTa-v3、ModernBERT，2,048 token 的 ModernBERT，证据句选择，两阶段，蒸馏 | **代码已完成**，用随机小模型在 CPU 上跑通；需要 GPU，用 `notebooks/colab_neural.ipynb` |
+| LLM 基线（Claude，批处理，结构化输出） | **代码已完成，未运行**（要付 API 费用），先用 `--dry_run` 估算，再用 `--subset 1000` |
+| 论文 | `paper/draft.md`：实测部分已写，神经网络结果标为 pending，没有填任何估计值 |
 
+### 主要实测结论
+
+- 2021 年的 BERT：FNC 分数 86.4%，但 macro-F1 只有 0.691（95% 置信区间 0.667–0.714），disagree F1 0.363。
+- 一个“相关性全对、相关样本一律判 discuss”的退化系统，FNC 分数就有 83.3%，比 2017 年冠军还高。
+- 按行随机切分时，99.8% 的验证样本的正文在训练集里出现过，验证集 macro-F1 比测试集高 0.18 到 0.27；按正文分组后只高 0.05 到 0.09。
+- 只修 2021 年 baseline 的预测 bug，分数几乎不变；加上标题与正文的重叠特征后，逻辑回归的 FNC 到 81.4%、macro-F1 到 0.589。
+- 只看标题就能把 related 三分类的 macro-F1 做到 0.422（多数类是 0.258），说明数据里有词汇捷径。
+- 2021 BERT 的 disagree F1：正文里有 fake、hoax、denied 等反驳词时是 0.456，没有时只有 0.121。
+- 把 agree 样本的标题改成否定句后，经典模型只有 1% 到 7% 会改判为 disagree。
+
+### 复现
+
+见上方英文 Reproduce 部分的命令。

@@ -1,0 +1,105 @@
+{
+  "BERT": {
+    "fnc": 0.8641,
+    "macro_f1": 0.691,
+    "accuracy": 0.9038,
+    "f1_agree": 0.6129,
+    "f1_disagree": 0.3632,
+    "f1_discuss": 0.8096,
+    "f1_unrelated": 0.9782,
+    "macro_f1_ci95": [
+      0.6674263801452934,
+      0.7138265531224802
+    ],
+    "fnc_ci95": [
+      0.8522218388996605,
+      0.8757397439857401
+    ]
+  },
+  "BernoulliNB_with_CountVectorizer": {
+    "fnc": 0.415,
+    "macro_f1": 0.2486,
+    "accuracy": 0.6654,
+    "f1_agree": 0.0,
+    "f1_disagree": 0.0,
+    "f1_discuss": 0.1996,
+    "f1_unrelated": 0.7948,
+    "macro_f1_ci95": [
+      0.2369252379880429,
+      0.2600893428282953
+    ],
+    "fnc_ci95": [
+      0.3896738639723742,
+      0.4376857093074518
+    ]
+  },
+  "BernoulliNB_with_TfidfVectorizer": {
+    "fnc": 0.415,
+    "macro_f1": 0.2486,
+    "accuracy": 0.6654,
+    "f1_agree": 0.0,
+    "f1_disagree": 0.0,
+    "f1_discuss": 0.1996,
+    "f1_unrelated": 0.7948,
+    "macro_f1_ci95": [
+      0.2369252379880429,
+      0.2600893428282953
+    ],
+    "fnc_ci95": [
+      0.3896738639723742,
+      0.4376857093074518
+    ]
+  },
+  "LogisticRegression_with_CountVectorizer": {
+    "fnc": 0.4133,
+    "macro_f1": 0.2429,
+    "accuracy": 0.7063,
+    "f1_agree": 0.0,
+    "f1_disagree": 0.0,
+    "f1_discuss": 0.146,
+    "f1_unrelated": 0.8255,
+    "macro_f1_ci95": [
+      0.2313509174301372,
+      0.2548123488439267
+    ],
+    "fnc_ci95": [
+      0.390893864452013,
+      0.4361867999274812
+    ]
+  },
+  "LogisticRegression_with_TfidfVectorizer": {
+    "fnc": 0.4314,
+    "macro_f1": 0.2754,
+    "accuracy": 0.5767,
+    "f1_agree": 0.1021,
+    "f1_disagree": 0.0,
+    "f1_discuss": 0.2866,
+    "f1_unrelated": 0.713,
+    "macro_f1_ci95": [
+      0.2617436858014331,
+      0.2904906790978513
+    ],
+    "fnc_ci95": [
+      0.40943200983360634,
+      0.4559178413200917
+    ]
+  },
+  "REF_all_unrelated": {
+    "fnc": 0.3937,
+    "macro_f1": 0.2096,
+    "accuracy": 0.722,
+    "f1_agree": 0.0,
+    "f1_disagree": 0.0,
+    "f1_discuss": 0.0,
+    "f1_unrelated": 0.8386
+  },
+  "REF_oracle_relatedness_all_discuss": {
+    "fnc": 0.8326,
+    "macro_f1": 0.4436,
+    "accuracy": 0.8977,
+    "f1_agree": 0.0,
+    "f1_disagree": 0.0,
+    "f1_discuss": 0.7745,
+    "f1_unrelated": 1.0
+  }
+}

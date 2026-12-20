@@ -1,0 +1,288 @@
+{
+  "majority_related3_macro_f1": 0.2582,
+  "headline_only_related3_macro_f1": 0.422,
+  "body_only_related3_macro_f1": 0.4344,
+  "headline_pmi_top15": {
+    "agree": [
+      {
+        "word": "culkin",
+        "pmi": 0.852,
+        "with_label": 13,
+        "total": 15
+      },
+      {
+        "word": "macaulay",
+        "pmi": 0.852,
+        "with_label": 13,
+        "total": 15
+      },
+      {
+        "word": "years",
+        "pmi": 0.723,
+        "with_label": 16,
+        "total": 21
+      },
+      {
+        "word": "dog",
+        "pmi": 0.693,
+        "with_label": 17,
+        "total": 23
+      },
+      {
+        "word": "actor",
+        "pmi": 0.685,
+        "with_label": 11,
+        "total": 15
+      },
+      {
+        "word": "own",
+        "pmi": 0.567,
+        "with_label": 15,
+        "total": 23
+      },
+      {
+        "word": "fake",
+        "pmi": 0.55,
+        "with_label": 25,
+        "total": 39
+      },
+      {
+        "word": "arrested",
+        "pmi": 0.532,
+        "with_label": 17,
+        "total": 27
+      },
+      {
+        "word": "hoax",
+        "pmi": 0.527,
+        "with_label": 52,
+        "total": 83
+      },
+      {
+        "word": "head",
+        "pmi": 0.525,
+        "with_label": 10,
+        "total": 16
+      },
+      {
+        "word": "banksy",
+        "pmi": 0.494,
+        "with_label": 20,
+        "total": 33
+      },
+      {
+        "word": "hospital",
+        "pmi": 0.484,
+        "with_label": 9,
+        "total": 15
+      },
+      {
+        "word": "chops",
+        "pmi": 0.469,
+        "with_label": 13,
+        "total": 22
+      },
+      {
+        "word": "tiger",
+        "pmi": 0.456,
+        "with_label": 14,
+        "total": 24
+      },
+      {
+        "word": "internet",
+        "pmi": 0.456,
+        "with_label": 14,
+        "total": 24
+      }
+    ],
+    "disagree": [
+      {
+        "word": "catholic",
+        "pmi": 1.488,
+        "with_label": 9,
+        "total": 18
+      },
+      {
+        "word": "pope",
+        "pmi": 1.434,
+        "with_label": 9,
+        "total": 19
+      },
+      {
+        "word": "heaven",
+        "pmi": 1.419,
+        "with_label": 7,
+        "total": 15
+      },
+      {
+        "word": "priest",
+        "pmi": 1.413,
+        "with_label": 13,
+        "total": 28
+      },
+      {
+        "word": "48",
+        "pmi": 1.354,
+        "with_label": 7,
+        "total": 16
+      },
+      {
+        "word": "bird",
+        "pmi": 1.354,
+        "with_label": 7,
+        "total": 16
+      },
+      {
+        "word": "putin",
+        "pmi": 1.287,
+        "with_label": 9,
+        "total": 22
+      },
+      {
+        "word": "vladimir",
+        "pmi": 1.264,
+        "with_label": 6,
+        "total": 15
+      },
+      {
+        "word": "god",
+        "pmi": 1.254,
+        "with_label": 19,
+        "total": 48
+      },
+      {
+        "word": "homeless",
+        "pmi": 1.128,
+        "with_label": 15,
+        "total": 43
+      },
+      {
+        "word": "nasa",
+        "pmi": 1.125,
+        "with_label": 8,
+        "total": 23
+      },
+      {
+        "word": "female",
+        "pmi": 1.082,
+        "with_label": 8,
+        "total": 24
+      },
+      {
+        "word": "espn",
+        "pmi": 1.082,
+        "with_label": 5,
+        "total": 15
+      },
+      {
+        "word": "domestic",
+        "pmi": 1.082,
+        "with_label": 5,
+        "total": 15
+      },
+      {
+        "word": "teen",
+        "pmi": 1.082,
+        "with_label": 5,
+        "total": 15
+      }
+    ],
+    "discuss": [
+      {
+        "word": "reportedly",
+        "pmi": 0.64,
+        "with_label": 52,
+        "total": 53
+      },
+      {
+        "word": "gold",
+        "pmi": 0.608,
+        "with_label": 19,
+        "total": 20
+      },
+      {
+        "word": "launch",
+        "pmi": 0.519,
+        "with_label": 20,
+        "total": 23
+      },
+      {
+        "word": "apple",
+        "pmi": 0.517,
+        "with_label": 124,
+        "total": 143
+      },
+      {
+        "word": "macbook",
+        "pmi": 0.516,
+        "with_label": 13,
+        "total": 15
+      },
+      {
+        "word": "contracted",
+        "pmi": 0.516,
+        "with_label": 13,
+        "total": 15
+      },
+      {
+        "word": "service",
+        "pmi": 0.477,
+        "with_label": 20,
+        "total": 24
+      },
+      {
+        "word": "10",
+        "pmi": 0.477,
+        "with_label": 15,
+        "total": 18
+      },
+      {
+        "word": "sister",
+        "pmi": 0.477,
+        "with_label": 20,
+        "total": 24
+      },
+      {
+        "word": "hostage",
+        "pmi": 0.471,
+        "with_label": 29,
+        "total": 35
+      },
+      {
+        "word": "amazon",
+        "pmi": 0.465,
+        "with_label": 14,
+        "total": 17
+      },
+      {
+        "word": "korea",
+        "pmi": 0.463,
+        "with_label": 23,
+        "total": 28
+      },
+      {
+        "word": "fired",
+        "pmi": 0.459,
+        "with_label": 18,
+        "total": 22
+      },
+      {
+        "word": "ankles",
+        "pmi": 0.452,
+        "with_label": 13,
+        "total": 16
+      },
+      {
+        "word": "may",
+        "pmi": 0.443,
+        "with_label": 29,
+        "total": 36
+      }
+    ]
+  },
+  "test_body_words": {
+    "median": 292.0,
+    "p90": 735.5000000000002,
+    "share_over_350_words": 0.3772
+  }
+}

@@ -1,0 +1,7 @@
+# CPU experiments (results/ was produced with these versions)
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+scikit-learn>=1.3   # tested with 1.10.0
+pyyaml>=6
+pytest>=8

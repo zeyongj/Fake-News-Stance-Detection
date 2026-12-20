@@ -1,0 +1,7 @@
+# GPU experiments (smoke-tested on CPU with torch 2.16 and transformers 5.27)
+torch>=2.1
+transformers>=4.44
+accelerate
+sentencepiece       # DeBERTa-v3 tokenizer
+# LLM baseline (paid API; optional)
+anthropic>=0.40

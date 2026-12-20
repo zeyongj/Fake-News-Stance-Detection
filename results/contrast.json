@@ -1,0 +1,74 @@
+{
+  "n_pairs": 1924,
+  "by_orig_stance": {
+    "discuss": 1306,
+    "disagree": 185,
+    "agree": 433
+  },
+  "feat_gbdt": {
+    "by_orig_stance": {
+      "agree": {
+        "n": 433,
+        "prediction_changed": 0.3118,
+        "acc_negated_mapped": 0.0716
+      },
+      "disagree": {
+        "n": 185,
+        "prediction_changed": 0.2595,
+        "acc_negated_mapped": 0.3027
+      },
+      "discuss": {
+        "n": 1306,
+        "prediction_changed": 0.2994,
+        "acc_negated_mapped": 0.5
+      }
+    },
+    "prediction_changed": 0.2983,
+    "acc_on_original": 0.578,
+    "acc_on_negated_mapped_labels": 0.3846
+  },
+  "pair_tfidf_lr": {
+    "by_orig_stance": {
+      "agree": {
+        "n": 433,
+        "prediction_changed": 0.3048,
+        "acc_negated_mapped": 0.0231
+      },
+      "disagree": {
+        "n": 185,
+        "prediction_changed": 0.3514,
+        "acc_negated_mapped": 0.6486
+      },
+      "discuss": {
+        "n": 1306,
+        "prediction_changed": 0.3109,
+        "acc_negated_mapped": 0.4227
+      }
+    },
+    "prediction_changed": 0.3134,
+    "acc_on_original": 0.6169,
+    "acc_on_negated_mapped_labels": 0.3545
+  },
+  "two_stage": {
+    "by_orig_stance": {
+      "agree": {
+        "n": 433,
+        "prediction_changed": 0.2748,
+        "acc_negated_mapped": 0.0092
+      },
+      "disagree": {
+        "n": 185,
+        "prediction_changed": 0.3351,
+        "acc_negated_mapped": 0.6595
+      },
+      "discuss": {
+        "n": 1306,
+        "prediction_changed": 0.3354,
+        "acc_negated_mapped": 0.3821
+      }
+    },
+    "prediction_changed": 0.3217,
+    "acc_on_original": 0.6034,
+    "acc_on_negated_mapped_labels": 0.3248
+  }
+}
