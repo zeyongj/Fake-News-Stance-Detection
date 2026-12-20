@@ -1,0 +1,68 @@
+[
+  {
+    "a": "bert_2021",
+    "b": "pair_tfidf_lr",
+    "metric": "macro_f1",
+    "diff": 0.1026,
+    "ci95": [
+      0.0789,
+      0.1319
+    ],
+    "p_one_sided": 0.0
+  },
+  {
+    "a": "pair_tfidf_lr",
+    "b": "two_stage",
+    "metric": "macro_f1",
+    "diff": 0.0129,
+    "ci95": [
+      -0.0,
+      0.0294
+    ],
+    "p_one_sided": 0.027
+  },
+  {
+    "a": "pair_tfidf_lr",
+    "b": "feat_gbdt",
+    "metric": "macro_f1",
+    "diff": 0.0514,
+    "ci95": [
+      0.0206,
+      0.0803
+    ],
+    "p_one_sided": 0.0
+  },
+  {
+    "a": "pair_tfidf_lr argmax",
+    "b": "pair_tfidf_lr fnc_bayes",
+    "metric": "macro_f1",
+    "diff": 0.0085,
+    "ci95": [
+      0.0055,
+      0.0112
+    ],
+    "p_one_sided": 0.0
+  },
+  {
+    "a": "bow fnc_bayes",
+    "b": "bow argmax",
+    "metric": "fnc",
+    "diff": 0.0649,
+    "ci95": [
+      0.0344,
+      0.0968
+    ],
+    "p_one_sided": 0.0
+  },
+  {
+    "a": "bow fnc_bayes",
+    "b": "bow argmax",
+    "metric": "macro_f1",
+    "diff": 0.0141,
+    "ci95": [
+      -0.0059,
+      0.0337
+    ],
+    "p_one_sided": 0.08
+  }
+]

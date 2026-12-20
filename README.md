@@ -14,6 +14,54 @@ This repository has two parts.
 **Paper:** [`paper/main.pdf`](paper/main.pdf), *Revisiting FNC-1 Stance Detection: Leakage, Metric
 Misalignment and Lexical Shortcuts* (ACL format, LaTeX source in [`paper/`](paper/)).
 
+## The 2021 course project
+
+**Course and team.** *Prompt-based Text Matching Methods for Fake News Stance Detection* was the final project of
+SFU CMPT 413/713 (Computational Linguistics / Natural Language Processing), October to December 2021, taught by
+Prof. Angel Chang. Team AWSL: Zeyong Jin (researched BERT and designed its training code), Yuqing Wu (TF-IDF and count-vector
+baselines, comparative experiments) and Zhi Feng (experimental design, data preprocessing, evaluation code and
+plots). All three wrote the report and the slides.
+
+**Task.** FNC-1 pairs a news headline with an article body and asks for one of four labels: *agree*, *disagree*,
+*discuss* or *unrelated*. Training has 49,972 pairs over 1,683 bodies; the competition test set has 25,413 pairs
+over 904 bodies.
+
+**What we built.**
+- **Data preparation:** stances and bodies joined on `Body ID`, labels mapped to integers, and each pair turned
+  into one string, `headline + "[SEP]" + body`.
+- **Baselines:** Bernoulli naive Bayes and logistic regression (one-vs-rest), each on count and TF-IDF features
+  of 1- and 2-grams with English stop words removed (four systems).
+- **Main model:** `bert-base-uncased` fine-tuned with Hugging Face `BertForSequenceClassification`, inputs cut or
+  padded to 512 tokens, 3 epochs, batch size 16 (64 for evaluation), 500 warm-up steps, weight decay 0.01, on a
+  Colab TPU. The checkpoint was saved to Google Drive and reloaded for testing.
+- **Preliminary idea we dropped:** Sentence-BERT embeddings of headline and body gave cosine similarities close
+  to 1.0 for almost every pair, so similarity alone could not separate the stances.
+- **Evaluation:** accuracy, weighted precision and F1, micro- and macro-averaged ROC AUC, and the official FNC-1
+  score from the challenge's `scorer.py`.
+
+**What we reported in 2021** (report, Table 1):
+
+| System | Accuracy | Precision | F1 | Micro ROC AUC | Macro ROC AUC | FNC score |
+|---|---|---|---|---|---|---|
+| LR, count vectors | 71.27% | 59.20% | 62.58% | 0.96 | 0.89 | 4,815.5 (41.33%) |
+| LR, TF-IDF | 59.00% | 57.94% | 58.30% | 0.96 | 0.90 | 5,026.75 (43.14%) |
+| Bernoulli NB, count vectors | 66.51% | 56.59% | 60.90% | 0.87 | 0.84 | 4,834.75 (41.49%) |
+| Bernoulli NB, TF-IDF | 66.51% | 56.59% | 60.90% | 0.87 | 0.84 | 4,834.75 (41.49%) |
+| **BERT-base** | **90.37%** | **90.60%** | **90.43%** | **0.99** | **0.97** | **10,068.25 (86.41%)** |
+
+The report's own limitations were that the FNC-1 score was not built into the training objective and that the
+prompt-based ideas in the title were left for future work.
+
+**How the 2026 re-evaluation reads these results.** The BERT predictions re-score exactly (86.41%), but their
+macro-F1 is 0.691 and *disagree* F1 is 0.363; the 99.2% validation accuracy came from a row-random split in which
+the same bodies appear in training. The baseline names for count and TF-IDF features are swapped in the notebook,
+the one-vs-rest `predict` + `argmax` step sends uncertain pairs to *unrelated*, and the report describes a
+BiLSTM-and-pooling head that the code does not use. Details are in the main findings below and in the paper.
+
+**Where things are.** `legacy_2021/source/project.ipynb` (all code), `legacy_2021/output/` (prediction files and
+the official `scorer.py`), `legacy_2021/report.pdf`, `legacy_2021/presentation.pdf`, and the original README in
+`legacy_2021/README.md`.
+
 ## Main findings (measured)
 
 | Finding | Number |
@@ -61,8 +109,9 @@ tests/               the metric equals the official scorer; splits do not leak; 
 pip install -r requirements.txt
 bash scripts/download_data.sh            # public FNC-1 data, downloaded at run time
 python -m pytest -q
-python scripts/run_classical.py --all    # about 20 minutes on 4 CPU cores
+python scripts/run_classical.py --all    # about 25 minutes on 4 CPU cores, incl. significance tests
 python scripts/make_tables.py
+python scripts/make_figures.py           # paper figures; then: cd paper && latexmk -pdf main.tex
 ```
 
 GPU experiments: open `notebooks/colab_neural.ipynb` in Colab (Runtime > GPU), or locally
@@ -120,6 +169,25 @@ as part of the 2021 submission.
 
 **论文：** `paper/main.pdf`，ACL 格式，LaTeX 源文件在 `paper/`。按 ACL 出版伦理规定（AI 工具不能署名），
 作者为 Zeyong Jin，Claude 的贡献写在致谢里。
+
+### 2021 年课程作业
+
+- **课程与团队：** SFU CMPT 413/713（计算语言学 / 自然语言处理）期末项目，2021 年 10 月至 12 月，授课老师 Angel Chang。
+  题目为 *Prompt-based Text Matching Methods for Fake News Stance Detection*。团队 AWSL：Zeyong Jin（研究 BERT、
+  设计 BERT 训练代码），Yuqing Wu（TF-IDF 和计数向量 baseline、对比实验），Zhi Feng（实验设计、数据预处理、
+  评估代码和图表），三人共同完成报告和幻灯片。
+- **任务：** FNC-1 给出新闻标题和正文，判断 agree、disagree、discuss 或 unrelated。训练集 49,972 对（1,683 篇正文），
+  测试集 25,413 对（904 篇正文）。
+- **做法：** 按 Body ID 合并标题和正文，拼成 `标题 + "[SEP]" + 正文`；baseline 为伯努利朴素贝叶斯和逻辑回归，各配计数和
+  TF-IDF 特征（1–2 元词组，去停用词）；主模型为 `bert-base-uncased`，最长 512 token，3 个 epoch，batch 16，
+  warm-up 500 步，weight decay 0.01，在 Colab TPU 上训练。先试过 Sentence-BERT 相似度，几乎所有标题与正文的相似度都接近
+  1.0，无法区分立场，所以放弃。
+- **当时报告的结果：** BERT 准确率 90.37%、加权 F1 90.43%、FNC 分数 10,068.25（86.41%）；四个 baseline 的 FNC 分数在
+  41%–43% 之间。完整表格见上方英文部分。
+- **2026 年复核：** BERT 的 86.41% 可以精确重现，但 macro-F1 只有 0.691，disagree F1 0.363；验证集 99.2% 的准确率来自
+  按行随机切分的泄漏。notebook 里计数和 TF-IDF 两个 baseline 的名字贴反了，报告里写的 BiLSTM 加池化输出层在代码里也没有用到。
+- **文件位置：** 代码在 `legacy_2021/source/project.ipynb`，预测文件和官方 `scorer.py` 在 `legacy_2021/output/`，
+  报告和幻灯片在 `legacy_2021/`。
 
 ### 主要实测结论
 

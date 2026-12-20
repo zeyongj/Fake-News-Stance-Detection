@@ -48,3 +48,12 @@ def test_fnc_optimal_is_bayes_rule():
     for i in range(200):
         exp = [sum(P[i, g] * FNC_UTILITY[g, p] for g in range(4)) for p in range(4)]
         assert exp[pred[i]] == pytest.approx(max(exp))
+
+
+def test_paired_bootstrap_identical_systems_has_zero_difference():
+    from fncr.metrics import paired_cluster_bootstrap_diff
+    rng = np.random.default_rng(1)
+    y = rng.integers(0, 4, 300)
+    p = rng.integers(0, 4, 300)
+    r = paired_cluster_bootstrap_diff(y, p, p, rng.integers(0, 30, 300), n_boot=50)
+    assert r["diff"] == 0 and r["ci95"] == [0.0, 0.0] and r["p_one_sided"] == 1.0

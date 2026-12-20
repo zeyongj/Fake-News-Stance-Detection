@@ -1,0 +1,23 @@
+[
+  {
+    "row": 10576,
+    "headline": "Sorry, Argentina's President Didn't Actually Adopt a Jewish Werewolf",
+    "gold": "disagree",
+    "pred_2021_bert": "agree",
+    "body_words": 271
+  },
+  {
+    "row": 5673,
+    "headline": "Hugh Hefner Found Dead But Still Makes It To Family Movie Night",
+    "gold": "agree",
+    "pred_2021_bert": "disagree",
+    "body_words": 157
+  },
+  {
+    "row": 23873,
+    "headline": "The US Threatened To Prosecute Families Of The 2 Murdered Americans If They Paid A Ransom To ISIS",
+    "gold": "disagree",
+    "pred_2021_bert": "discuss",
+    "body_words": 647
+  }
+]

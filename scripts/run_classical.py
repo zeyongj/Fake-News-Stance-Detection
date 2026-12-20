@@ -22,7 +22,7 @@ from fncr.contrast import build_contrast  # noqa: E402
 from fncr.data import grouped_split, leakage_report, load_fnc, row_random_split  # noqa: E402
 from fncr.decision import apply_log_bias, argmax_rule, fnc_optimal, tune_log_bias  # noqa: E402
 from fncr.features import tokens  # noqa: E402
-from fncr.metrics import all_metrics, cluster_bootstrap, expected_calibration_error  # noqa: E402
+from fncr.metrics import all_metrics, cluster_bootstrap, expected_calibration_error, paired_cluster_bootstrap_diff  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "results")
 LEGACY_DIR = os.path.join(os.path.dirname(__file__), "..", "legacy_2021", "output")
@@ -191,6 +191,36 @@ def exp_error_2021(train, test):
     out["gold_disagree_predicted_as"] = dict(Counter(pred[dis]))
     save("error_analysis_2021_bert.json", out)
     print(json.dumps(out, indent=1))
+
+
+def exp_significance(train, test):
+    """Paired, body-clustered bootstrap tests on the official test set (seed-0 systems)."""
+    P = {n: argmax_rule(np.load(os.path.join(OUT, f"probs_test_{n}_seed0.npy"))) for n in SYSTEMS}
+    P["bert_2021"] = pd.read_csv(os.path.join(LEGACY_DIR, "BERT.csv"))["Stance"].map(LABEL2ID).to_numpy()
+    lr = np.load(os.path.join(OUT, "probs_test_pair_tfidf_lr_seed0.npy"))
+    bow = np.load(os.path.join(OUT, "probs_test_bow_2021_fixed_seed0.npy"))
+    y, grp = test["label"].to_numpy(), test["body_id"].to_numpy()
+    comps = [("bert_2021", "pair_tfidf_lr", P["bert_2021"], P["pair_tfidf_lr"], "macro_f1"),
+             ("pair_tfidf_lr", "two_stage", P["pair_tfidf_lr"], P["two_stage"], "macro_f1"),
+             ("pair_tfidf_lr", "feat_gbdt", P["pair_tfidf_lr"], P["feat_gbdt"], "macro_f1"),
+             ("pair_tfidf_lr argmax", "pair_tfidf_lr fnc_bayes", argmax_rule(lr), fnc_optimal(lr), "macro_f1"),
+             ("bow fnc_bayes", "bow argmax", fnc_optimal(bow), argmax_rule(bow), "fnc"),
+             ("bow fnc_bayes", "bow argmax", fnc_optimal(bow), argmax_rule(bow), "macro_f1")]
+    out = []
+    for a, b, pa, pb, metric in comps:
+        r = paired_cluster_bootstrap_diff(y, pa, pb, grp, metric)
+        out.append({"a": a, "b": b, "metric": metric, **{k: (round(v, 4) if isinstance(v, float) else [round(x, 4) for x in v]) for k, v in r.items()}})
+        print(out[-1])
+    save("significance.json", out)
+
+
+def exp_examples(train, test):
+    """The real test pairs quoted in the paper's error table (2021 BERT predictions)."""
+    pred = pd.read_csv(os.path.join(LEGACY_DIR, "BERT.csv"))["Stance"]
+    rows = [10576, 5673, 23873]
+    out = [{"row": int(i), "headline": test.at[i, "headline"], "gold": test.at[i, "stance"], "pred_2021_bert": pred[i],
+            "body_words": len(str(test.at[i, "body"]).split())} for i in rows]
+    save("error_examples.json", out)
 
 
 if __name__ == "__main__":

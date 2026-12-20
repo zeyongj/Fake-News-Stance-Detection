@@ -106,3 +106,21 @@ def expected_calibration_error(y_true, probs, n_bins=15) -> float:
         if m.any():
             ece += m.mean() * abs((pred[m] == g[m]).mean() - conf[m].mean())
     return float(ece)
+
+
+def paired_cluster_bootstrap_diff(y_true, pred_a, pred_b, groups, metric="macro_f1", n_boot=1000, seed=0, alpha=0.05):
+    """Observed difference A - B, its percentile CI from a body-clustered paired bootstrap, and the
+    share of resamples in which A does not beat B (a one-sided p-value proxy)."""
+    g, a, b = _as_int(y_true), _as_int(pred_a), _as_int(pred_b)
+    groups = np.asarray(groups)
+    uniq, inv = np.unique(groups, return_inverse=True)
+    members = [np.flatnonzero(inv == i) for i in range(len(uniq))]
+    rng = np.random.default_rng(seed)
+    diffs = []
+    for _ in range(n_boot):
+        idx = np.concatenate([members[i] for i in rng.integers(0, len(uniq), len(uniq))])
+        diffs.append(all_metrics(g[idx], a[idx])[metric] - all_metrics(g[idx], b[idx])[metric])
+    diffs = np.array(diffs)
+    obs = all_metrics(g, a)[metric] - all_metrics(g, b)[metric]
+    lo, hi = np.quantile(diffs, [alpha / 2, 1 - alpha / 2])
+    return {"diff": float(obs), "ci95": [float(lo), float(hi)], "p_one_sided": float((diffs <= 0).mean())}
