@@ -80,9 +80,8 @@ ant auth login   # or set ANTHROPIC_API_KEY
 python -m fncr.llm.llm_baseline --model MODEL_ID --split test --subset 1000 --out runs/llm-1k --dry_run
 ```
 
-Paper: `cd paper && latexmk -pdf main.tex`. For a submission to an ACL venue set `\submissiontrue` in
-`main.tex`: ACL's publication ethics policy does not allow AI tools as authors, so the switch lists Zeyong Jin
-only and discloses Claude's role in the Acknowledgements.
+Paper: `cd paper && latexmk -pdf main.tex`. Following ACL's publication ethics policy, which does not allow AI
+tools as authors, Zeyong Jin is the sole author and Claude's role is disclosed in the Acknowledgements.
 
 ## Protocol in one paragraph
 
@@ -95,7 +94,7 @@ macro-F1 and run with three seeds.
 ## Authors and credits
 
 - 2021 course project: Zeyong Jin, Yuqing Wu and Zhi Feng (team AWSL), SFU CMPT 413/713, instructor Prof. Angel Chang.
-- 2026 re-evaluation and paper: Zeyong Jin and Claude (Anthropic).
+- 2026 re-evaluation and paper: Zeyong Jin, with code, experiments and drafting by Claude (Anthropic), as disclosed in the paper's Acknowledgements.
 
 ## Academic integrity
 
@@ -119,9 +118,8 @@ as part of the 2021 submission.
 2. **2026 年重新评估**（仓库根目录）：无泄漏、以 macro-F1 为主的评估流程，修好并加强的 baseline，数据捷径探针，
    否定对抗集，以及可直接运行的现代编码器、长文本、两阶段、蒸馏和 LLM 基线代码。
 
-**论文：** `paper/main.pdf`，ACL 格式，LaTeX 源文件在 `paper/`。投稿 ACL 系列会议时，把 `main.tex` 里的
-`\submissionfalse` 改成 `\submissiontrue`：ACL 的出版伦理规定不允许 AI 工具署名，开关打开后作者只列 Zeyong Jin，
-Claude 的贡献写在致谢里。
+**论文：** `paper/main.pdf`，ACL 格式，LaTeX 源文件在 `paper/`。按 ACL 出版伦理规定（AI 工具不能署名），
+作者为 Zeyong Jin，Claude 的贡献写在致谢里。
 
 ### 主要实测结论
 
